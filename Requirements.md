@@ -1,146 +1,476 @@
-# Requirements — Do It Better Noteboard
+# Requirements Specification: Human + AI Agent Collaborative Noteboard
 
-## 1. Overview
+## 1. Product Vision & Scope
 
-**Do It Better** is a Trello/Notion-style noteboard web application built with React and TypeScript. It is designed for collaboration between **human users** and **AI agents**. Notes can be authored by humans for agents, and by agents for humans. The board connects to any LLM via MCP (Model Context Protocol) or a generic agent gateway, allowing an AI agent to read, write, update, and organize notes on behalf of (or alongside) a human user.
+This document defines the functional, technical, and integration requirements for a **React + TypeScript collaborative noteboard application** that combines the spatial workflow of **Trello** (boards, columns, draggable cards) with the rich structured writing of **Notion** (block-based Markdown notes, properties, backlinks).
 
-## 2. Goals
+Unlike traditional note apps built solely for people, this system treats **humans and AI agents as first-class co-authors**:
 
-- Human-readable, agent-friendly note board with Kanban-style columns and free-form pages.
-- Bi-directional human ↔ agent note authoring.
-- MCP-first agent connectivity (stdio + SSE/HTTP), with a fallback REST/WebSocket agent gateway.
-- Real-time sync so humans and agents see each other's changes instantly.
-- Offline-first local storage with sync when reconnected.
-- Type-safe React + TypeScript codebase, testable and extensible.
+* **Human → Agent**: Humans write tasks, briefs, context notes, and instructions on cards, then assign or `@mention` an AI agent.
 
-## 3. Non-Goals (v1)
+* **Agent → Human**: Any connected AI model or agent framework reads board state, claims work, writes research/drafts/updates directly onto notes, moves cards to review columns, and leaves structured handoff notes for humans.
 
-- Multi-user real-time collaboration (single human + single agent per board).
-- Complex permissions/roles beyond human vs agent.
-- Native mobile apps (responsive web only).
-- File attachments beyond inline text/markdown.
+* **Model-Agnostic Connectivity**: Any LLM or agent runtime (Claude, Gemini, GPT, local models via Ollama/vLLM, LangGraph, CrewAI, or custom scripts) connects via a standard **Model Context Protocol (MCP)** server or an equivalent **REST + Webhook API**.
 
-## 4. User Roles
+* **Opt-In Coding Project Compatibility**: Software projects can optionally use isolated **Coding Project Spaces** (folders + boards + repo-linked context) without adding clutter or breaking changes to general-purpose noteboards.
 
-| Role | Capabilities |
-|------|--------------|
-| Human | Create/read/update/delete notes and columns; drag notes between columns; configure agent connection; read agent-authored notes; approve/reject agent actions. |
-| AI Agent | Read board state; create/update/delete notes; move notes between columns; summarize board; propose actions awaiting human approval. |
+## 2. Actors, Roles & Permissions
 
-## 5. Functional Requirements
+Every action in the system is attributed to an **Actor**, which is explicitly typed as either `human` or `agent`.
 
-### 5.1 Board & Notes
+| Role | Actor Type | Core Capabilities | Governance & Limits |
+| ----- | ----- | ----- | ----- |
+| **Workspace Owner** | Human | Manage workspaces, boards, human members, agent registrations, API tokens, approval policies, and audit logs. | Full administrative control; can instantly revoke any agent token. |
+| **Collaborator** | Human | Create/edit boards and notes, drag cards, assign tasks to agents, review/approve/reject agent proposals, and `@mention` agents. | Scoped to assigned workspaces/boards. |
+| **Autonomous Agent** | AI Agent | Read boards/notes, create/update notes, append output blocks, move cards, comment, and claim tasks via MCP or REST. | Scoped per board/column/project; subject to rate limits and optional approval gates. |
+| **Propose-Only Agent** | AI Agent | Read boards/notes and submit draft notes, edits, or card moves as **Pending Proposals** requiring human approval. | Cannot mutate canonical note content directly without human sign-off. |
+| **Read-Only Agent** | AI Agent | Read boards, search notes, and subscribe to events for indexing, summarization, or monitoring. | Zero write or move permissions. |
 
-- **FR-01**: A board consists of one or more columns (lists), each containing notes (cards).
-- **FR-02**: A note has: id, title, content (markdown), author (human/agent), columnId, position, createdAt, updatedAt, tags[], status (draft/published/archived), and optional `agentAction` metadata.
-- **FR-03**: Humans can create, edit, archive, and delete notes via a card composer.
-- **FR-04**: Notes support markdown content with a live preview toggle.
-- **FR-05**: Notes can be dragged between columns and reordered within a column.
-- **FR-06**: Columns can be renamed, reordered, added, and removed.
-- **FR-07**: Board state persists to IndexedDB/localStorage and hydrates on load.
+### Agent Principal Metadata
 
-### 5.2 Human ↔ Agent Authoring
+Each registered AI agent must store:
 
-- **FR-08**: Every note records its `author` as `human` or `agent`.
-- **FR-09**: Agent-authored notes are visually distinct (badge/icon) and show the model name.
-- **FR-10**: Humans can request the agent to write a note (e.g., "summarize this column" or "draft a plan").
-- **FR-11**: Agents can write notes for humans (e.g., task breakdowns, reminders, research summaries).
-- **FR-12**: Notes can carry an `agentAction` flag requiring human approval before the agent acts on them.
+* `agentId` (UUID), `displayName` (e.g., `Research Agent`), and `handle` (e.g., `@researcher`).
 
-### 5.3 Agent Connectivity (MCP)
+* `modelProvider` and `modelName` (optional or self-reported per request, e.g., `gemini-2.5-pro`, `claude-sonnet`, `llama-3.3`).
 
-- **FR-13**: The app exposes an MCP server (stdio transport) that the user's LLM client can connect to.
-- **FR-14**: MCP tools include: `read_board`, `read_note`, `create_note`, `update_note`, `delete_note`, `move_note`, `create_column`, `search_notes`, `summarize_board`.
-- **FR-15**: An HTTP/SSE MCP endpoint is available for remote agents.
-- **FR-16**: A fallback REST/WebSocket agent gateway mirrors MCP tools for models without native MCP support.
-- **FR-17**: Connection settings (MCP command, args, env, endpoint URL, API key) are configurable in-app.
-- **FR-18**: Connection status (connected/disconnected/error) is displayed in the UI.
+* `capabilities` (free-form tags such as `research`, `coding`, `summarization`).
 
-### 5.4 Real-Time Sync
+* `permissionProfile` (allowed workspaces/projects/boards, allowed actions, `requiresApproval: boolean`, rate limit).
 
-- **FR-19**: Changes made by the agent are reflected in the human UI without page reload.
-- **FR-20**: Changes made by the human are pushed to the agent context via MCP notifications or polling fallback.
-- **FR-21**: Optimistic UI updates for local human actions; rollback on sync failure.
+## 3. Functional Requirements (React + TypeScript Frontend)
 
-### 5.5 UI/UX
+### 3.1 Workspace & Navigation
 
-- **FR-22**: Responsive layout: desktop Kanban board, mobile single-column stack.
-- **FR-23**: Dark/light theme toggle.
-- **FR-24**: Keyboard shortcuts for common actions (new note, save, cancel, delete).
-- **FR-25**: Empty states and loading skeletons.
+* **Sidebar**: Lists workspaces, optional project folders, boards, and quick filters (`Assigned to Me`, `Awaiting Human Review`, `Assigned to Agents`, `Recent Agent Activity`).
 
-### 5.6 Data & Storage
+* **Command Palette (`Cmd/Ctrl + K`)**: Instant search across boards, notes, tags, authors (human or agent), and quick actions (create note, switch view, trigger handoff).
 
-- **FR-26**: Primary store: IndexedDB (via Dexie or similar) for offline-first local persistence.
-- **FR-27**: Pluggable storage adapters: the app supports multiple save backends selectable in settings.
-- **FR-28**: Local JSON: export board to JSON file and import from JSON file (download/save to disk).
-- **FR-29**: SQLite: local browser-based SQLite (sql.js or WASM) for structured local storage with tables for boards, columns, notes.
-- **FR-30**: Google Drive backup: OAuth sign-in, backup board JSON to Drive, restore from Drive, list backups, auto-backup toggle.
-- **FR-31**: Firebase: Firestore cloud sync + Firebase Auth; board syncs across devices when signed in.
-- **FR-32**: Storage adapter can be switched at runtime; data migrates between adapters via JSON export/import.
-- **FR-33**: Data schema versioning with migration support across all adapters.
+* **Agent Handoff Inbox**: Dedicated view aggregating:
 
-### 5.7 PWA (Progressive Web App)
+  * Notes written by agents flagged **For Human Review**.
 
-- **FR-34**: Web app manifest (`manifest.json`) with name, icons, start URL, display mode `standalone`.
-- **FR-35**: Service worker registered for offline caching of static assets and API shell.
-- **FR-36**: App works fully offline (read/write notes) using IndexedDB; syncs to cloud adapters when reconnected.
-- **FR-37**: Installable PWA: "Add to Home Screen" / install prompt supported on desktop and mobile.
-- **FR-38**: Background sync for pending cloud writes when connectivity returns.
-- **FR-39**: Cache-first strategy for shell, network-first or stale-while-revalidate for dynamic data.
+  * Pending agent edit/move proposals awaiting approval.
 
-## 6. Technical Requirements
+  * Cards where an agent reported a `Blocked` or `Needs Clarification` status.
 
-- **TR-01**: React 18+ with TypeScript.
-- **TR-02**: Vite as build tool.
-- **TR-03**: State management: Zustand or React Context + useReducer.
-- **TR-04**: Drag-and-drop: @dnd-kit or react-beautiful-dnd.
-- **TR-05**: Styling: Tailwind CSS.
-- **TR-06**: MCP SDK: `@modelcontextprotocol/sdk` for server and client.
-- **TR-07**: Local DB: Dexie (IndexedDB wrapper).
-- **TR-08**: SQLite: sql.js (WASM) for browser-based SQLite storage.
-- **TR-09**: Markdown: react-markdown or remark + rehype.
-- **TR-10**: Testing: Vitest + React Testing Library + Playwright (E2E).
-- **TR-11**: Linting: ESLint + Prettier + TypeScript strict mode.
-- **TR-12**: PWA: Vite PWA plugin (@vite-plugin-pwa) or Workbox for manifest + service worker.
-- **TR-13**: Firebase: Firebase SDK (Auth + Firestore) for cloud sync.
-- **TR-14**: Google Drive: Google Identity Services + Google Drive API v3 for backup/restore.
+### 3.2 Multi-View Board System
 
-## 7. API Surface (MCP Tools)
+Each board must support switching between views over the same underlying data:
 
+1. **Kanban View (Trello-style)**
+
+   * Horizontal scrollable columns with customizable titles, colors, and optional WIP (Work-in-Progress) limits.
+
+   * Smooth drag-and-drop for cards across/within columns and reordering columns (using `@dnd-kit`).
+
+   * Card previews showing title, author badge (Human vs. Agent icon + model label), assignee avatar, handoff status badge, tags, and comment/checklist counts.
+
+   * Optional swimlanes grouped by **Assignee Type** (`Human`, `AI Agent`, `Unassigned`) or **Priority**.
+
+2. **Table / Database View (Notion-style)**
+
+   * Sortable, filterable tabular view of all notes on a board.
+
+   * Columns for Title, Status (Column), Author, Assignee, Target Audience (`For Human`, `For Agent`, `Shared`), Priority, Tags, Last Updated, and Approval State.
+
+3. **Activity & Audit Feed**
+
+   * Chronological stream of human and agent actions, filterable by actor type, agent handle, or event type.
+
+### 3.3 Rich Note Editor (Card Detail & Full-Page Mode)
+
+Opening a card launches a slide-over panel or expandable full-page Notion-style document editor:
+
+* **Block-Based Markdown Editor** (e.g., TipTap / ProseMirror or BlockNote):
+
+  * Supports headings, lists, task checklists, fenced code blocks with syntax highlighting, tables, callouts, and `[[Note Title]]` wiki-style backlinks.
+
+  * Lossless Markdown import/export so AI agents always read and write clean, standard Markdown rather than proprietary editor JSON.
+
+* **Structured Human ↔ Agent Blocks**:
+
+  * **Instruction / Brief Block** (Human → Agent): Clearly demarcated block specifying goal, constraints, linked context notes, and expected output format.
+
+  * **Agent Output Block** (Agent → Human): Visually distinct container displaying agent name, model identifier, timestamp, and inline action controls (**Accept into Note**, **Request Revision**, **Dismiss**).
+
+* **Metadata & Properties Panel**:
+
+  * Column/Status, Priority, Tags, Assignee (Human or Agent), Target Audience (`For Human` | `For Agent` | `Shared`), and custom key-value properties.
+
+* **Threaded Comments & `@Mentions`**:
+
+  * Humans and agents can hold threaded discussions on any card.
+
+  * Typing `@agent-handle` in a note or comment offers autocomplete and emits a notification event to that agent.
+
+### 3.4 Human-in-the-Loop, Real-Time Sync & History
+
+* **Live Presence & Streaming Indicators**:
+
+  * Display active human editors and active agents (e.g., *"`@planner` is writing..."* with an animated status pill).
+
+  * Real-time updates via WebSocket or Server-Sent Events (SSE) so agent edits and card moves appear immediately without page reload.
+
+* **Approval Mode (Proposals)**:
+
+  * Boards or individual agent tokens can require human approval.
+
+  * When enabled, agent mutations create a **Proposal** shown as a side-by-side Markdown diff with one-click **Approve**, **Edit & Approve**, or **Reject with Feedback** (feedback is sent back to the agent as a comment/event).
+
+* **Version History & Rollback**:
+
+  * Immutable revision snapshots on every save, clearly labeled with whether a human or an AI agent made the change, with diff view and one-click restore.
+
+* **Agent Control Panel (Settings)**:
+
+  * Register/edit agents, generate/revoke scoped API tokens, copy ready-to-use MCP server configuration snippets (JSON config for MCP clients), inspect recent tool calls, and toggle a **Pause All Agents** emergency kill switch.
+
+## 4. MCP & Model-Agnostic Integration Requirements
+
+The noteboard backend must expose an **MCP (Model Context Protocol) server** as the primary agent interface, backed by the same domain service layer as the React app and a standard **REST + OpenAPI 3.1 API** for non-MCP runtimes.
+
+### 4.1 Supported Transports
+
+1. **Streamable HTTP / SSE MCP Endpoint** (`/mcp`): Primary remote transport for web/cloud agents, multi-user deployments, and modern MCP clients, authenticated via Bearer token or OAuth 2.1.
+
+2. **Local `stdio` MCP Bridge (CLI Package)**: Lightweight Node/TypeScript CLI wrapper (`npx noteboard-mcp`) that proxies `stdio` MCP calls to the noteboard API for local desktop clients (Claude Desktop, Cursor, Windsurf, Gemini CLI).
+
+3. **REST API + OpenAPI 3.1** (`/api/v1/*`): Exposes identical operations with JSON Schema definitions so any LLM supporting tool/function calling can connect without an MCP client.
+
+### 4.2 MCP Resources (Read-Only Context)
+
+| Resource URI | Description | Format |
+| ----- | ----- | ----- |
+| `noteboard://workspaces` | Lists workspaces accessible to the authenticated agent. | JSON |
+| `noteboard://boards/{boardId}` | Returns board metadata, columns, and compact card summaries. | JSON |
+| `noteboard://notes/{noteId}` | Returns full note Markdown body, YAML-like frontmatter properties, version number, and recent comments. | Markdown + JSON metadata |
+| `noteboard://inbox/agent/{agentId}` | Returns all cards assigned to, mentioning, or awaiting action from this agent. | JSON |
+| `noteboard://projects/{projectSlug}/context` | *(Coding Extension)* Returns pinned project context docs (architecture, conventions, tech stack) and repo metadata. | Markdown + JSON metadata |
+
+### 4.3 MCP Tools (Agent Actions)
+
+| Tool Name | Key Parameters | Behavior & Constraints | Required Scope |
+| ----- | ----- | ----- | ----- |
+| `list_boards` | `workspaceId?`, `projectSlug?` | Lists accessible boards and their columns (optionally filtered to one project). | `boards:read` |
+| `search_notes` | `query`, `boardId?`, `projectSlug?`, `columnId?`, `assigneeId?`, `audience?`, `tags?`, `limit?` | Full-text + metadata search across notes. | `notes:read` |
+| `get_note` | `noteId`, `includeComments?`, `includeHistory?` | Fetches canonical Markdown, properties, optional `codeContext`, and `version` (for optimistic locking). | `notes:read` |
+| `create_note` | `boardId`, `columnId`, `title`, `markdown`, `audience`, `assigneeId?`, `tags?`, `priority?`, `codeContext?` | Creates a new note card attributed to the calling agent (or submits as a proposal if approval mode is on). | `notes:write` or `notes:propose` |
+| `update_note` | `noteId`, `expectedVersion`, `title?`, `markdown?`, `properties?`, `codeContext?`, `summary` | Updates note content/metadata. Rejects with `409 Conflict` if `expectedVersion` is stale. | `notes:write` or `notes:propose` |
+| `append_agent_block` | `noteId`, `heading`, `markdown`, `status?` | Safely appends a structured **Agent Output Block** to a note without risking overwrites to human-written sections. | `notes:write` or `notes:propose` |
+| `move_card` | `noteId`, `targetColumnId`, `position?`, `handoffNote?` | Moves a card to another column (e.g., `In Progress` → `Needs Human Review`) and optionally logs a handoff reason. | `cards:move` or `notes:propose` |
+| `add_comment` | `noteId`, `body`, `mentions?`, `parentCommentId?` | Adds a threaded comment; mentioning a human or another agent triggers notifications. | `comments:write` |
+| `claim_card` / `release_card` | `noteId`, `ttlSeconds?`, `statusMessage?` | Acquires or releases a time-bounded lease so multiple concurrent agents do not duplicate work on the same card. | `cards:claim` |
+| `set_agent_presence` | `noteId`, `state` (`reading` \| `writing` \| `idle`), `detail?` | Broadcasts live status to the React UI so humans see what the agent is currently doing. | `notes:read` |
+
+### 4.4 MCP Prompts (Reusable Server-Side Templates)
+
+Expose standardized MCP prompts to help any model follow board conventions consistently:
+
+* `triage_agent_inbox`: Guides an agent through reading its assigned cards, claiming one, and updating status.
+
+* `write_human_handoff`: Structures an agent's output into Summary, Key Findings, Decisions Needed, and Next Steps.
+
+* `summarize_board_status`: Produces an executive digest of human vs. agent progress across columns.
+
+* `start_coding_task`: *(Coding Extension)* Loads project context docs, reads the assigned coding card's acceptance criteria and linked files, claims the card, and prompts the agent to post an implementation plan before editing code.
+
+### 4.5 Webhooks & Event Stream (Reactive Agents)
+
+To allow background or autonomous agents to wake up when a human writes them a note, the backend must emit signed webhook payloads (HMAC-SHA256) and SSE events for:
+
+* `note.created` / `note.updated`
+
+* `card.assigned_to_agent` / `card.moved`
+
+* `comment.agent_mentioned`
+
+* `proposal.approved` / `proposal.rejected`
+
+## 5. Core Data Model (TypeScript Domain Schema)
+
+Share these canonical schemas (validated with **Zod**) across the React frontend, REST API, and MCP server via a shared workspace package:
+
+```typescript
+export type ActorType = 'human' | 'agent';
+export type Audience = 'human' | 'agent' | 'shared';
+export type BoardKind = 'general' | 'coding_project';
+export type HandoffState =
+  | 'none'
+  | 'needs_agent'
+  | 'agent_working'
+  | 'needs_human_review'
+  | 'blocked'
+  | 'approved';
+
+export interface ActorRef {
+  id: string;
+  type: ActorType;
+  displayName: string;
+  handle: string;           // e.g. "@alice" or "@research-agent"
+  modelName?: string;       // e.g. "gemini-2.5-pro", "claude-sonnet-4"
+  avatarUrl?: string;
+}
+
+export interface Board {
+  id: string;
+  workspaceId: string;
+  projectSpaceId?: string;  // Undefined for standard general noteboards
+  kind: BoardKind;          // Defaults to 'general'
+  title: string;
+  description?: string;
+  requireAgentApproval: boolean;
+  columns: Column[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Column {
+  id: string;
+  boardId: string;
+  title: string;
+  order: number;
+  wipLimit?: number;
+  defaultHandoffState?: HandoffState; // e.g., moving here marks "needs_human_review"
+}
+
+export interface NoteCard {
+  id: string;
+  boardId: string;
+  columnId: string;
+  order: number;
+  title: string;
+  markdown: string;         // Canonical content format for both UI and MCP
+  version: number;          // Incremented on every write for optimistic locking
+  author: ActorRef;
+  assignee?: ActorRef;
+  audience: Audience;       // Who this note is primarily written for
+  handoffState: HandoffState;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  tags: string[];
+  claimedBy?: {
+    agentId: string;
+    expiresAt: string;
+  };
+  linkedNoteIds: string[];
+  codeContext?: CardCodeContext; // Optional; populated only on coding project cards
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentProposal {
+  id: string;
+  noteId: string;
+  agent: ActorRef;
+  actionType: 'create_note' | 'update_note' | 'append_block' | 'move_card';
+  baseVersion: number;
+  proposedPayload: Record<string, unknown>;
+  rationale: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy?: ActorRef;
+  reviewFeedback?: string;
+  createdAt: string;
+}
 ```
-read_board() -> Board
-read_note(id) -> Note
-create_note(input) -> Note
-update_note(id, patch) -> Note
-delete_note(id) -> void
-move_note(id, columnId, position) -> void
-create_column(input) -> Column
-search_notes(query) -> Note[]
-summarize_board() -> string
+
+### Concurrency & Conflict Handling
+
+* **Optimistic Locking**: Every `update_note` request (from React UI or MCP) must include `expectedVersion`. If a human edited the note while an agent was thinking, the server returns `409 Conflict` along with the latest note content so the agent can re-read and merge—or fall back to `append_agent_block`.
+
+* **Safe Appends**: `append_agent_block` operates atomically at the end of a note (or inside a designated agent section) to minimize merge friction during active human editing.
+
+## 6. Recommended Tech Stack & Monorepo Architecture
+
+A TypeScript monorepo keeps types, validation schemas, and API contracts strictly synchronized.
+
+| Layer | Recommended Stack | Rationale |
+| ----- | ----- | ----- |
+| **Monorepo** | `pnpm` Workspaces + Turborepo | Fast builds; shared `packages/shared` for Zod schemas and TypeScript types. |
+| **Frontend** | React 19 + TypeScript (strict), Vite | Fast dev loop, strong type safety, wide ecosystem. |
+| **Styling & UI** | Tailwind CSS + shadcn/ui + Lucide Icons | Accessible primitives, clean Notion/Linear aesthetic, easy theming (light/dark). |
+| **Board & Editor** | `@dnd-kit/core` + TipTap (or BlockNote) | Keyboard-accessible drag-and-drop; extensible block editor with Markdown serialization. |
+| **State & Sync** | TanStack Query + Zustand + WebSocket/SSE | Clean separation of server cache vs. UI state; instant live updates from agents. |
+| **Backend & MCP** | Node.js + TypeScript, Fastify or Hono, `@modelcontextprotocol/sdk` | First-party TypeScript MCP SDK; unified domain logic for REST and MCP. |
+| **Database** | PostgreSQL + Drizzle ORM (or SQLite for local-first MVP) | Relational integrity, full-text search (`tsvector`), optional `pgvector` for semantic search. |
+| **Auth** | JWT/Session for Humans; Scoped API Keys / OAuth 2.1 for Agents | Clear separation of human sessions and revocable machine credentials. |
+
+### Suggested Directory Structure
+
+```text
+noteboard/
+├── apps/
+│   ├── web/                # React + TS frontend (Vite)
+│   ├── server/             # REST API, WebSocket/SSE hub, Streamable HTTP MCP server
+│   └── mcp-cli/            # Local stdio MCP bridge + optional `.noteboard/` repo sync CLI
+└── packages/
+    └── shared/             # Shared TypeScript types, Zod schemas, Markdown/block utilities
 ```
 
-## 8. Acceptance Criteria
+## 7. Security, Safety & Governance
 
-- [ ] Human can create a board with columns and notes.
-- [ ] Agent can connect via MCP and read/write notes.
-- [ ] Agent-authored notes are labeled and visually distinct.
-- [ ] Drag-and-drop reordering persists across reloads.
-- [ ] Board survives browser refresh (IndexedDB persistence).
-- [ ] Connection status indicator works.
-- [ ] Export/import JSON round-trips without data loss.
-- [ ] Storage adapter can be switched (IndexedDB, SQLite, Firebase, Google Drive).
-- [ ] Google Drive backup/restore works with OAuth.
-- [ ] Firebase sync works across devices after sign-in.
-- [ ] App installs as a PWA and works offline.
-- [ ] App builds and passes lint/type-check.
-- [ ] Core flows covered by unit + E2E tests.
+* **Scoped Least-Privilege Tokens**: Every agent token is scoped to specific workspaces, projects, or boards and actions (`notes:read`, `notes:write`, `notes:propose`, `cards:move`). Tokens are stored hashed (SHA-256) and shown only once upon creation.
 
-## 9. Future Considerations
+* **XSS & Content Sanitization**: Agent-generated Markdown/HTML must be sanitized before rendering in React (e.g., via `rehype-sanitize` / DOMPurify); disallow raw `<script>`, inline event handlers, and unsafe `javascript:` URLs.
 
-- Multi-board workspaces.
-- Real-time multi-human collaboration (WebSockets/CRDT).
-- File attachments and image notes.
-- Agent action approval workflow UI.
-- Templates and recurring notes.
-- Additional cloud adapters (Dropbox, OneDrive, S3).
+* **Prompt Injection Awareness**: Visually distinguish external/untrusted clipped content from human instructions, and wrap untrusted note content with clear metadata boundaries in MCP responses.
+
+* **Rate Limiting & Runaway Protection**: Enforce per-agent request and write quotas (e.g., max 60 tool calls/min, max 20 card creations/hour) and provide a one-click **Pause Agent** / **Revoke Token** button in the React UI.
+
+* **Immutable Audit Trail**: Log every mutation with `actorId`, `actorType`, `modelName`, `channel` (`web` | `mcp` | `rest` | `repo_sync`), `ip/client`, and revision diff.
+
+## 8. Non-Functional Requirements
+
+* **Performance**:
+
+  * Initial board render `< 100ms` for boards with up to 200 cards; virtualized column lists for larger boards.
+
+  * Real-time propagation of agent edits to connected React clients within `< 300ms` over WebSocket/SSE.
+
+* **Accessibility (WCAG 2.1 AA)**:
+
+  * Full keyboard navigation for Kanban drag-and-drop, editor blocks, and approval actions.
+
+  * Human vs. Agent authorship must be conveyed via both icon/label badges and color (never color alone).
+
+* **Testing & Quality**:
+
+  * **Unit Tests** (Vitest): Markdown round-trip serialization, optimistic locking, permission checks, and Zod validators.
+
+  * **Component & E2E Tests** (React Testing Library + Playwright): Drag-and-drop workflows, note editing, proposal approve/reject flows.
+
+  * **MCP Protocol Tests**: Automated integration suite verifying all MCP resources, tools, project isolation, conflict errors (`409`), and scope enforcement against a real MCP client SDK.
+
+## 9. Phased Implementation Roadmap
+
+### Phase 1 — Core MVP (Human + Agent Foundations)
+
+* Monorepo setup (`apps/web`, `apps/server`, `packages/shared`) with SQLite or PostgreSQL.
+
+* Kanban board (columns, draggable cards) + Markdown note editor modal.
+
+* Distinct Human vs. Agent actor badges, `audience` (`For Human` / `For Agent`), and `handoffState`.
+
+* Streamable HTTP MCP server + `stdio` CLI bridge implementing `list_boards`, `search_notes`, `get_note`, `create_note`, `update_note`, `append_agent_block`, and `move_card`.
+
+* Agent Settings UI to create/revoke scoped API keys and copy MCP client config.
+
+* SSE/WebSocket live board updates when an agent writes or moves a card.
+
+### Phase 2 — Human-in-the-Loop & Notion-Style Depth
+
+* Table/Database view, saved filters, and `Cmd/Ctrl + K` command palette.
+
+* Structured **Instruction** and **Agent Output** editor blocks.
+
+* **Approval Mode** with side-by-side Markdown diffing, Approve/Reject workflow, and version history rollback.
+
+* Threaded comments with `@agent` mentions and signed outbound webhooks to wake up reactive agents.
+
+* Live agent presence indicators (`reading` / `writing`).
+
+### Phase 2.5 — Optional Coding Project Mode (Isolated Extension)
+
+* Sidebar **Project Spaces** (folders grouping project-specific boards and pinned context docs).
+
+* Conditional `codeContext` metadata on cards (file paths, branch, PR/commit links, test verification status).
+
+* Project-scoped MCP sessions (`--project <slug>` / `X-Project-Id`) and `noteboard://projects/{projectSlug}/context` resource.
+
+* Optional `.noteboard/` two-way Markdown + YAML frontmatter sync via `apps/mcp-cli` so project boards can live inside Git repositories.
+
+### Phase 3 — Multi-Agent Orchestration & Scale
+
+* Card claiming/leasing (`claim_card` / `release_card`) to coordinate multiple concurrent agents safely.
+
+* Semantic search across notes (`pgvector` embeddings) exposed via MCP `search_notes`.
+
+* Custom board properties, reusable human-agent workflow templates (e.g., *Research Pipeline*, *Bug Triage*, *Content Studio*), and OAuth 2.1 multi-tenant authentication.
+
+## 10. Optional Coding Project Mode (Non-Invasive Extension)
+
+To support software engineering workflows without changing or cluttering standard noteboards, coding support is designed as an **opt-in Project Space & Metadata Adapter** layered cleanly on top of the core domain model.
+
+### 10.1 Isolation & Zero-Impact Guarantee
+
+* **General Boards Remain Untouched**: Standard boards use `kind: 'general'` and `projectSpaceId: undefined`. No code-specific fields, panels, or Git controls appear in the UI unless a board belongs to a `ProjectSpace` (`kind: 'coding_project'`).
+
+* **No Separate App or Schema Fork**: Coding boards reuse the exact same `Board`, `Column`, `NoteCard`, `AgentProposal`, editor, and MCP tools—only enabling optional `codeContext` metadata and project-scoped filtering.
+
+### 10.2 Project Space Hierarchy (Folder-Based Organization)
+
+Each coding project is represented as a collapsible **Project Folder** in the sidebar containing three distinct layers:
+
+1. **Pinned Project Context Docs (Notion-style)**: Persistent reference notes shared with every coding agent working on the repo (e.g., `Architecture`, `Coding Conventions`, `Tech Stack`, `Environment & Test Commands`, `Decision Log / ADRs`).
+
+2. **Project Boards (Trello-style)**: One or more Kanban/Table boards scoped to the project (e.g., *Feature Roadmap*, *Bug Triage*, *Agent Refactoring Queue*) with coding-friendly default columns (`Backlog`, `Ready for Agent`, `Agent Coding`, `PR / Human Review`, `Done`).
+
+3. **Card-Level Code Context**: Optional structured links attached to individual cards pointing to repository files, line ranges, branches, commits, PRs, and verification commands.
+
+### 10.3 Recommended Storage: Database + Optional `.noteboard/` Repo Sync
+
+For coding projects, combine the live database with an **optional repo-synced folder** managed by the CLI bridge (`apps/mcp-cli`):
+
+```text
+my-coding-project/
+├── src/
+├── package.json
+└── .noteboard/                    # Optional, Git-trackable project folder
+    ├── project.yaml               # Project slug, linked board IDs, repo metadata
+    ├── context/
+    │   ├── architecture.md        # Synced with Pinned Project Context Docs
+    │   └── conventions.md
+    └── boards/
+        └── sprint-board/
+            ├── board.yaml         # Columns & ordering
+            └── cards/
+                └── 001-auth-flow.md  # YAML frontmatter + canonical Markdown body
+```
+
+* **Why this pattern works best**:
+  * Humans get the rich React Kanban/Notion UI, real-time presence, and approval diffs.
+  * Coding agents (Claude Code, Cursor, Gemini CLI, Codex, etc.) can either call the **Project-Scoped MCP** over HTTP/`stdio` *or* read `.noteboard/` directly in the repository—and project specs/ADRs can be versioned in Git alongside code changes.
+  * Sync is strictly opt-in per `ProjectSpace`; general noteboards stay purely in the app database.
+
+### 10.4 Coding Extension Data Model (TypeScript)
+
+```typescript
+export interface ProjectSpace {
+  id: string;
+  workspaceId: string;
+  slug: string;                    // e.g. "my-react-app" (used for MCP scoping)
+  name: string;
+  description?: string;
+  repoUrl?: string;                // e.g. "https://github.com/org/repo"
+  localSyncPath?: string;          // Optional local path for `.noteboard/` sync
+  syncEnabled: boolean;
+  defaultBranch?: string;          // e.g. "main"
+  contextDocIds: string[];         // Pinned Notion-style project context notes
+  boardIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CardCodeContext {
+  branch?: string;                 // e.g. "feat/mcp-project-scope"
+  relatedFiles?: Array<{
+    path: string;                  // Repo-relative path, e.g. "src/api/mcp.ts"
+    startLine?: number;
+    endLine?: number;
+  }>;
+  commitShas?: string[];
+  prUrl?: string;
+  verificationCommand?: string;    // e.g. "pnpm test --filter web"
+  verificationStatus?: 'untested' | 'passing' | 'failing';
+}
+```
+
+### 10.5 Project-Scoped MCP Isolation & UI Features
+
+* **Strict Project Scoping for Coding Agents**: When connecting an IDE or CLI coding agent inside a repository, configure the MCP bridge with a project flag (e.g., `npx noteboard-mcp --project my-react-app`) or `X-Project-Slug` header. The server automatically scopes all tool queries and permissions to that `ProjectSpace`, preventing coding agents from seeing or modifying unrelated personal/general boards.
+
+* **Conditional React UI Components** (rendered only when `board.kind === 'coding_project'`):
+  * **File & Branch Chips**: Compact badges on cards showing linked file paths, branch name, PR link, and test status (`passing` / `failing`).
+  * **Implementation Plan & Diff Blocks**: Specialized agent output blocks for displaying proposed file changes, unified diffs, and test execution summaries.
+  * **One-Click Context Copy**: Button on any coding card to copy its MCP URI (`noteboard://notes/{id}`) or structured prompt bundle for pasting into any external coding agent.
+
+* **Security Boundary**: The noteboard web app and backend server must **never** execute arbitrary shell commands or write directly to source code files on disk; code edits and test runs remain strictly inside the user's coding agent/IDE, while `.noteboard/` sync is restricted solely to Markdown and YAML files inside the explicitly configured `.noteboard/` directory.
