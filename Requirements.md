@@ -14,6 +14,12 @@ Unlike traditional note apps built solely for people, this system treats **human
 
 * **Opt-In Coding Project Compatibility**: Software projects can optionally use isolated **Coding Project Spaces** (folders + boards + repo-linked context) without adding clutter or breaking changes to general-purpose noteboards.
 
+* **Zero-Install Hosted-First PWA (GitHub Pages / Firebase Hosting)**: The React web app is deployed as a static, serverless PWA on **GitHub Pages** or **Firebase Hosting**. Users open the URL, click **Install App**, and run it natively on their device (desktop or mobile) with **no `git clone`, `npm install`, or local server required**—using **Browser/IndexedDB** by default and optionally connecting **Google Drive** or **Firebase** for cross-device sync.
+
+* **Zero-Clone GitHub URL Install for AI Harnesses**: Users can paste this repository's GitHub URL into any AI coding harness (**Codex**, **Claude**, **VS Code**, **Antigravity**, **DeepSeek**, Cursor, Windsurf, Gemini CLI) and ask the AI to install or use it. The repo ships machine-readable install instructions and a zero-clone MCP bridge (`npx` from GitHub/npm or a remote MCP endpoint) so the harness configures MCP and storage automatically without cloning or building the web app.
+
+* **Pluggable Local & Cloud Storage**: Data persistence is abstracted behind a unified `StorageAdapter` supporting **Zero-Server Browser/Cloud** backends (**IndexedDB** default, **Google Drive**, **Firebase Firestore**) and **Optional Local/Self-Hosted** backends (**Local JSON files**, **SQLite**, **PostgreSQL**), with lossless export/import migration between providers.
+
 ## 2. Actors, Roles & Permissions
 
 Every action in the system is attributed to an **Actor**, which is explicitly typed as either `human` or `agent`.
@@ -122,9 +128,11 @@ Opening a card launches a slide-over panel or expandable full-page Notion-style 
 
   * Immutable revision snapshots on every save, clearly labeled with whether a human or an AI agent made the change, with diff view and one-click restore.
 
-* **Agent Control Panel (Settings)**:
+* **Agent Control Panel & Storage Settings**:
 
-  * Register/edit agents, generate/revoke scoped API tokens, copy ready-to-use MCP server configuration snippets (JSON config for MCP clients), inspect recent tool calls, and toggle a **Pause All Agents** emergency kill switch.
+  * Register/edit agents, generate/revoke scoped API tokens, copy ready-to-use MCP server configuration snippets (JSON/TOML configs for MCP clients), copy a **GitHub URL one-prompt install command** for Codex, Claude, VS Code, Antigravity, and DeepSeek, inspect recent tool calls, and toggle a **Pause All Agents** emergency kill switch.
+
+  * Configure, test, and switch the active **Storage Backend** (Browser/IndexedDB, Local JSON files, SQLite, Google Drive, Firebase), view sync health, and export/import full workspace bundles to migrate between backends.
 
 ## 4. MCP & Model-Agnostic Integration Requirements
 
@@ -186,6 +194,42 @@ To allow background or autonomous agents to wake up when a human writes them a n
 * `comment.agent_mentioned`
 
 * `proposal.approved` / `proposal.rejected`
+
+### 4.6 One-Prompt GitHub URL Installation (Zero-Clone AI Harness Setup)
+
+A user must be able to paste this repository's GitHub URL into an AI harness and say *"Install this"* or *"Use this"*, and the harness should be able to connect and use the noteboard **without manually cloning, installing dependencies, or building the React web app**.
+
+#### Zero-Clone Execution Modes
+
+1. **Direct Remote MCP / REST (Zero Local Setup)**: When the app is paired with a hosted backend (e.g., Firebase Functions / Cloud Run / self-hosted URL), the harness connects directly to `/mcp` (Streamable HTTP) or `/api/v1/openapi.json`.
+2. **GitHub / `npx` `stdio` Bridge (No Repo Clone)**: For local harnesses (**Codex**, **Claude**, **VS Code**, **Antigravity**, **DeepSeek**), the harness runs the lightweight MCP package directly via `npx -y github:<org>/<repo>` (or published npm package `npx -y noteboard-mcp`), reading/writing the configured **Google Drive**, **Firebase**, **Local JSON**, **SQLite**, or remote API backend.
+3. **Optional Local App Fallback**: Power users can still clone and run `apps/server` locally if they want a self-hosted HTTP server or full offline SQLite/JSON LAN sync.
+
+#### Required Repository Artifacts for AI Installers
+
+* **`INSTALL.md`** (root): Step-by-step, deterministic, agent-readable guide covering zero-clone MCP setup via GitHub URL, storage selection defaults, harness-specific MCP registration commands/config paths, verification steps, and rollback/uninstall instructions.
+* **`AGENTS.md`** (root): Concise pointer directing AI coding agents to `INSTALL.md` when asked to install/connect the repo, plus repo conventions for development.
+* **Installer CLI (`apps/mcp-cli`)**: Provides `noteboard-mcp install --harness <target> [--storage <backend>] [--scope user|project] [--dry-run]` runnable directly via `npx` from the GitHub URL.
+* **Harness Manifest (`harness-install.json`)**: Machine-readable descriptor listing supported transports, default entrypoints, required env vars, storage defaults, hosted web app URL, and post-install health check commands.
+
+#### Supported AI Harnesses
+
+| Harness | Detection / Registration Method | Typical Config Target |
+| :--- | :--- | :--- |
+| **OpenAI Codex** | `codex mcp add` or TOML config merge | `~/.codex/config.toml` (or project `.codex/config.toml`) |
+| **Claude (Claude Code / Desktop)** | `claude mcp add` or JSON merge | `~/.claude.json` (Code) / `claude_desktop_config.json` (Desktop) |
+| **VS Code (GitHub Copilot)** | JSON merge (`servers` object) | `.vscode/mcp.json` (workspace) or VS Code user `mcp.json` |
+| **Antigravity** | Antigravity MCP config / plugin JSON | Antigravity MCP configuration root (user or workspace) |
+| **DeepSeek** | MCP client JSON or OpenAPI 3.1 tool-calling spec | Client MCP config / `NOTEBOARD_URL` + `/api/v1/openapi.json` |
+| **Other MCP Clients** (Cursor, Windsurf, Gemini CLI) | Standard `mcpServers` JSON snippet | Client-specific `.mcp.json` / settings file |
+
+#### Installation Safety & Idempotency Rules
+
+* **Backup Before Write**: Any existing harness config file must be backed up (e.g., `*.bak.<timestamp>`) before modification.
+* **Idempotent Merge**: Re-running install updates the existing `noteboard` entry without duplicating or clobbering unrelated MCP servers.
+* **Dry-Run & Confirmation**: Support `--dry-run` to print exact planned file diffs before writing, and ask the user for confirmation before modifying global user-level configs or storing cloud credentials.
+* **Zero Secret Leakage**: Never commit API tokens, Firebase service keys, or Google OAuth secrets into Git; write tokens only to user-local config/env files with restrictive permissions.
+* **Post-Install Verification**: Run a lightweight check (start/probe MCP `list_boards` or `/health`) and print a concise status summary showing the selected harness, storage backend, and next action.
 
 ## 5. Core Data Model (TypeScript Domain Schema)
 
@@ -291,19 +335,25 @@ A TypeScript monorepo keeps types, validation schemas, and API contracts strictl
 | **Board & Editor** | `@dnd-kit/core` + TipTap (or BlockNote) | Keyboard-accessible drag-and-drop; extensible block editor with Markdown serialization. |
 | **State & Sync** | TanStack Query + Zustand + WebSocket/SSE | Clean separation of server cache vs. UI state; instant live updates from agents. |
 | **Backend & MCP** | Node.js + TypeScript, Fastify or Hono, `@modelcontextprotocol/sdk` | First-party TypeScript MCP SDK; unified domain logic for REST and MCP. |
-| **Database** | PostgreSQL + Drizzle ORM (or SQLite for local-first MVP) | Relational integrity, full-text search (`tsvector`), optional `pgvector` for semantic search. |
-| **Auth** | JWT/Session for Humans; Scoped API Keys / OAuth 2.1 for Agents | Clear separation of human sessions and revocable machine credentials. |
+| **Hosting & Delivery** | **GitHub Pages** or **Firebase Hosting** (static PWA bundle) | Zero-clone user experience: open URL → click **Install App** → run natively on-device. |
+| **Database / Storage** | Pluggable `StorageAdapter`: **Browser/IndexedDB** (default zero-server), **Google Drive**, **Firebase Firestore**, plus optional **Local JSON**, **SQLite**, and **PostgreSQL** | Zero-backend browser PWA, BYO Google Drive, managed Firebase real-time sync, or optional local/self-hosted DB. |
+| **Harness Installer** | `INSTALL.md` + `AGENTS.md` + `harness-install.json` + `noteboard-mcp install` | Lets Codex, Claude, VS Code, Antigravity, DeepSeek, and other harnesses install directly from a pasted GitHub URL. |
+| **Auth** | JWT/Session for Humans; OAuth 2.0 (Google Drive / Firebase Auth); Scoped API Keys / OAuth 2.1 for Agents | Clear separation of human sessions, BYO cloud storage auth, and revocable machine credentials. |
 
 ### Suggested Directory Structure
 
 ```text
 noteboard/
+├── INSTALL.md              # Agent-readable zero-clone GitHub URL setup guide
+├── AGENTS.md               # Entry point instructions for AI coding harnesses
+├── harness-install.json    # Machine-readable harness & storage setup manifest
 ├── apps/
-│   ├── web/                # React + TS frontend (Vite)
-│   ├── server/             # REST API, WebSocket/SSE hub, Streamable HTTP MCP server
-│   └── mcp-cli/            # Local stdio MCP bridge + optional `.noteboard/` repo sync CLI
+│   ├── web/                # Primary deployable React + TS PWA (GitHub Pages / Firebase Hosting)
+│   ├── mcp-cli/            # Zero-clone `npx` stdio MCP bridge + `install` CLI + `.noteboard/` sync
+│   └── server/             # Optional self-hosted REST API, SSE hub, Streamable HTTP MCP (SQLite/JSON/PG)
 └── packages/
-    └── shared/             # Shared TypeScript types, Zod schemas, Markdown/block utilities
+    ├── shared/             # Shared TypeScript types, Zod schemas, Markdown/block utilities
+    └── storage/            # Unified StorageAdapter + IndexedDB, Google Drive, Firebase, JSON & SQLite adapters
 ```
 
 ## 7. Security, Safety & Governance
@@ -474,3 +524,37 @@ export interface CardCodeContext {
   * **One-Click Context Copy**: Button on any coding card to copy its MCP URI (`noteboard://notes/{id}`) or structured prompt bundle for pasting into any external coding agent.
 
 * **Security Boundary**: The noteboard web app and backend server must **never** execute arbitrary shell commands or write directly to source code files on disk; code edits and test runs remain strictly inside the user's coding agent/IDE, while `.noteboard/` sync is restricted solely to Markdown and YAML files inside the explicitly configured `.noteboard/` directory.
+
+## 11. Pluggable Storage Backends & Data Portability
+
+To support every workflow—from zero-server static PWA usage to local-first file sync to user-owned or managed cloud sync—all persistence in `apps/web`, `apps/server`, and `apps/mcp-cli` must go through a single **`StorageAdapter`** contract in `packages/storage`.
+
+### 11.1 Supported Storage Options
+
+| Category | Backend | Best For | Real-Time Sync | Requires Backend Server? |
+| :--- | :--- | :--- | :--- | :--- |
+| **Local (Browser)** | **IndexedDB** (`idb` / Dexie) | Instant zero-setup PWA, offline-first personal use, static hosting | Cross-tab (`BroadcastChannel`) | No (also doubles as offline cache) |
+| **Local (Files)** | **Local JSON Files** | Human-readable backups, Git-versioned workspaces, scripting | File watcher (`chokidar`) / SSE | Local CLI / `apps/server` only |
+| **Local (DB)** | **SQLite** (Drizzle + FTS5) | Fast default single-file database for local server + MCP | SSE / WebSocket | Local `apps/server` (or local MCP) |
+| **Cloud (BYO)** | **Google Drive** (OAuth 2.0 `drive.file` / `appDataFolder`) | User-owned cloud sync across devices without hosting a server | Polling / Drive Changes API | No (direct browser OAuth) or optional proxy |
+| **Cloud (Managed)** | **Firebase** (Firestore + Firebase Auth) | Multi-device, multi-user real-time collaboration with minimal ops | Native Firestore `onSnapshot` | No (serverless) |
+| **Self-Hosted (Optional)** | **PostgreSQL** (`tsvector` + optional `pgvector`) | Team deployments, semantic search, high concurrency | SSE / WebSocket | Yes |
+
+### 11.2 Canonical `StorageAdapter` Interface
+
+Every storage provider implements the same typed operations (validated by `@noteboard/shared` Zod schemas):
+
+* **Workspaces, Boards & Columns**: `listWorkspaces`, `getBoard`, `saveBoard`, `deleteBoard`, `reorderColumns`.
+* **Notes & Revisions**: `searchNotes`, `getNote`, `createNote`, `updateNote` (enforcing `expectedVersion` optimistic locking and returning `409`-equivalent conflict objects), `appendAgentBlock`, `moveCard`, `listRevisions`, `restoreRevision`.
+* **Collaboration & Governance**: `listComments`, `addComment`, `listProposals`, `saveProposal`, `listAuditLogs`, `appendAuditLog`.
+* **Change Subscription**: `subscribe(boardId, callback)` (implemented via SSE, `BroadcastChannel`, file watcher, Drive polling, or Firestore `onSnapshot` depending on provider).
+* **Capabilities Descriptor**: Reports `{ mode: 'local' | 'cloud', supportsRealtime, supportsFullTextSearch, supportsMultiUser, requiresAuth }` so the UI can cleanly show/hide provider-specific controls.
+
+### 11.3 Portability, Migration & Conflict Safety
+
+* **Universal Export / Import Bundle**: Any adapter can export and import a versioned `.noteboard-bundle.json` (or Markdown + YAML ZIP) containing workspaces, boards, columns, notes, revisions, comments, and proposals.
+* **Non-Destructive Switching**: Switching storage backends in Settings validates/tests the target connection first, offers optional one-click migration from the current backend, and never deletes source data automatically.
+* **Credential Hygiene**:
+  * **Google Drive**: Uses least-privilege OAuth 2.0 scopes (`drive.file` or `appDataFolder`) with tokens stored securely in browser session/OS keychain (never in repo files).
+  * **Firebase**: Enforces per-user/workspace Firestore Security Rules so unauthenticated or cross-tenant reads/writes are denied.
+  * **Local JSON**: Uses atomic temp-file-then-rename writes to prevent partial/corrupted JSON during concurrent UI/MCP updates.

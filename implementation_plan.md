@@ -4,40 +4,40 @@
 
 This plan breaks the requirements specification into **6 sequential phases** composed of small, atomic, independently verifiable steps. Each step is scoped so a human developer or an AI coding agent harness can execute, test, and commit it cleanly.
 
-**Priority sequence**: Build the core noteboard first (**Phase 1**), convert it into an installable offline-capable PWA (**Phase 2**), connect it to your agent harness via MCP (**Phase 3**), and then layer on human-in-the-loop workflows, Notion-style views, optional Coding Project Mode, and multi-agent scale (**Phases 4–6**).
+**Priority sequence**: Build the **zero-backend core noteboard** first (**Phase 1**, using IndexedDB directly in the browser so users never need to clone or run a server), ship it as an **installable hosted PWA** on **GitHub Pages / Firebase Hosting** with **Google Drive & Firebase** storage (**Phase 2**), connect AI harnesses via a **zero-clone GitHub URL MCP bridge** + optional self-hosted server (**Phase 3**), and then layer on human-in-the-loop workflows, Notion-style views, optional Coding Project Mode, and multi-agent scale (**Phases 4–6**).
 
 | Phase | Priority | Goal | Key Exit Milestone |
 | :--- | :--- | :--- | :--- |
-| **Phase 1** | **P0 (First)** | Core Noteboard Foundation | Working React + TS Kanban board, Markdown note editor, REST API, DB, and live SSE updates. |
-| **Phase 2** | **P0 (Second)** | PWA & Offline-First Shell | Installable desktop/mobile PWA with service worker caching, offline read/draft queue, and mobile touch UX. |
-| **Phase 3** | **P0 (Third)** | MCP Server & Harness Integration | Agent harness connected via HTTP/stdio MCP reading, creating, editing, and moving cards live in the PWA. |
+| **Phase 1** | **P0 (First)** | Zero-Backend Noteboard Foundation | Static React + TS Kanban board, Markdown editor, `StorageAdapter`, and **IndexedDB** default (no server required). |
+| **Phase 2** | **P0 (Second)** | Hosted PWA, Cloud Storage & Deploy | Installable PWA with **Install App** button deployed to **GitHub Pages / Firebase Hosting**, plus **Google Drive & Firebase** adapters. |
+| **Phase 3** | **P0 (Third)** | Zero-Clone MCP & GitHub Harness Installer | Agents connect via GitHub URL (`npx`) or remote MCP for Codex, Claude, VS Code, Antigravity & DeepSeek; optional `apps/server` (SQLite/JSON). |
 | **Phase 4** | **P1** | Human-in-the-Loop & Notion Depth | Table view, `Cmd+K`, Approval/Proposal diffs, version history, `@agent` mentions, presence, and webhooks. |
 | **Phase 5** | **P1** | Optional Coding Project Mode | Isolated Project Folders, pinned context docs, `codeContext` chips, project-scoped MCP, and `.noteboard/` Git sync. |
 | **Phase 6** | **P2** | Multi-Agent Scale & Hardening | Card claiming/leases, semantic search, OAuth 2.1, OpenAPI 3.1, E2E/a11y audits, and Docker deployment. |
 
 ---
 
-## Phase 1: Core Noteboard Foundation (Priority 1)
+## Phase 1: Zero-Backend Core Noteboard Foundation (Priority 1)
 
-**Objective**: Deliver a clean, working Trello + Notion hybrid noteboard with dual Human/Agent data primitives and real-time UI updates.
+**Objective**: Deliver a clean, working Trello + Notion hybrid noteboard running completely in the browser (**no clone/server required for end users**) with a clean `StorageAdapter` abstraction ready for cloud and local/server backends.
 
 ### Atomic Steps
 
 - [ ] **P1.1 — Bootstrap TypeScript Monorepo**
-  - **Scope**: Initialize `pnpm` workspaces + Turborepo with `apps/web`, `apps/server`, `apps/mcp-cli`, and `packages/shared`. Configure strict `tsconfig.base.json`, ESLint, Prettier, and Vitest.
+  - **Scope**: Initialize `pnpm` workspaces + Turborepo with `apps/web`, `apps/server`, `apps/mcp-cli`, `packages/shared`, and `packages/storage`. Add placeholder `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Configure strict `tsconfig.base.json`, ESLint, Prettier, and Vitest.
   - **Done when**: `pnpm build`, `pnpm typecheck`, and `pnpm test` pass across all workspace packages.
 
 - [ ] **P1.2 — Define Shared Domain Schemas (`packages/shared`)**
   - **Scope**: Author canonical Zod schemas and inferred TypeScript types for `ActorRef` (`human` | `agent`), `Workspace`, `Board` (`kind: 'general'`), `Column`, `NoteCard` (with `version`, `audience`, `handoffState`, `priority`, `tags`), and SSE event payloads.
   - **Done when**: Unit tests validate valid/invalid payloads and both `apps/web` and `apps/server` import types directly from `@noteboard/shared`.
 
-- [ ] **P1.3 — Set Up Backend Server & Database (`apps/server`)**
-  - **Scope**: Initialize Fastify (or Hono) TypeScript server and Drizzle ORM with SQLite for local-first MVP (using Postgres-compatible schema conventions). Create migrations and a seed script with one default workspace, one board (`Backlog`, `Assigned to Agent`, `Needs Human Review`, `Done`), and sample Human + Agent cards.
-  - **Done when**: Running `pnpm db:migrate && pnpm db:seed` populates the database and `GET /health` returns `200 OK`.
+- [ ] **P1.3 — Define `StorageAdapter` & Implement Browser IndexedDB Default (`packages/storage`)**
+  - **Scope**: Define the canonical `StorageAdapter` interface and contract test suite in `packages/storage`. Implement **`IndexedDbAdapter`** (via `idb` or Dexie with `BroadcastChannel` cross-tab live updates) as the zero-config default so the React app boots with seeded sample data and works 100% locally in the browser with no backend server.
+  - **Done when**: `IndexedDbAdapter` passes the `StorageAdapter` contract tests and edits persist across browser reloads and sync live across open tabs.
 
-- [ ] **P1.4 — Implement Core Domain Service, REST CRUD & Optimistic Locking**
-  - **Scope**: Build a transport-agnostic `NoteboardService` (reused later by MCP) and REST routes (`/api/v1/workspaces`, `/boards`, `/columns`, `/notes`). Enforce `expectedVersion` on note updates, returning `409 Conflict` with the latest note snapshot on stale writes. Emit internal domain events on every mutation.
-  - **Done when**: Integration tests verify CRUD, column reordering, and `409 Conflict` behavior on concurrent updates.
+- [ ] **P1.4 — Implement Transport-Agnostic `NoteboardService` & Optimistic Locking**
+  - **Scope**: Build `NoteboardService` backed strictly by `StorageAdapter` (never direct IndexedDB or DB calls) so it is reused identically by the browser PWA, cloud adapters, `apps/mcp-cli`, and optional `apps/server`. Enforce `expectedVersion` on note updates (returning a typed conflict snapshot on stale writes) and emit internal domain events on every mutation.
+  - **Done when**: Unit tests verify CRUD, column reordering, and version-conflict handling through `NoteboardService`.
 
 - [ ] **P1.5 — Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`)**
   - **Scope**: Configure Vite + React 19 + TypeScript + Tailwind CSS + shadcn/ui + Lucide icons. Set up TanStack Query for server state, Zustand for UI state, and a collapsible sidebar listing workspaces, boards, and basic filters (`Awaiting Human Review`, `Assigned to Agents`).
@@ -51,9 +51,9 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Integrate TipTap (or BlockNote) with lossless Markdown serialization, syntax-highlighted code blocks, checklists, callouts, and `[[Note]]` backlink parsing. Add a right-hand metadata panel (column, assignee, audience, handoff state, priority, tags) and sanitize rendered Markdown/HTML against XSS.
   - **Done when**: Opening any card edits Markdown cleanly, round-trips without corrupting formatting, saves with `expectedVersion`, and shows a clean conflict banner if modified externally.
 
-- [ ] **P1.8 — Add Real-Time SSE Sync to Board & Editor**
-  - **Scope**: Expose `GET /api/v1/events` (Server-Sent Events) in `apps/server` streaming board/card mutations. Subscribe in `apps/web` to invalidate or patch TanStack Query caches automatically.
-  - **Done when**: Creating, editing, or moving a card via `curl`/API updates an open browser tab within `< 300ms` without refreshing.
+- [ ] **P1.8 — Add Live Cross-Tab Sync & Optional Backend Event Bus**
+  - **Scope**: Wire `StorageAdapter.subscribe` events into TanStack Query cache patching so mutations update open tabs immediately via `BroadcastChannel` (and automatically via Firestore `onSnapshot` / Drive polling / SSE when those adapters are active in later phases).
+  - **Done when**: Creating, editing, or moving a card in one tab updates a second open tab within `< 300ms` without refreshing.
 
 ---
 
@@ -71,17 +71,29 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Configure Workbox precaching for static app-shell bundles and `NetworkFirst` (with cache fallback) for `/api/v1/boards` and `/api/v1/notes` GET requests. Exclude `/api/v1/events` (SSE) and `/mcp` from SW caching. Add a non-intrusive "New version available — Reload" toast when a new SW activates.
   - **Done when**: Reloading the installed app with network disabled renders the full app shell and previously loaded boards cleanly.
 
-- [ ] **P2.3 — Implement IndexedDB Cache & Offline Mutation Queue**
-  - **Scope**: Persist TanStack Query board/note snapshots to IndexedDB (via `idb-keyval` or Dexie). Queue offline human actions (`create_note`, `update_note`, `move_card`) locally with a "Pending Sync" badge, and replay them in order on `online` reconnect—surfacing a merge/conflict modal if an agent edited the same note (`409`) while the human was offline.
-  - **Done when**: Creating/editing a note offline persists across app restarts and syncs cleanly to `apps/server` upon reconnection.
+- [ ] **P2.3 — Deploy Static PWA to GitHub Pages & Firebase Hosting**
+  - **Scope**: Add base-path-safe Vite config, `.github/workflows/deploy-pages.yml` for **GitHub Pages**, and `firebase.json` + `.firebaserc` template for **Firebase Hosting**. Document one-command deploy and configure SPA fallback routing so deep links and PWA install work reliably on both hosts.
+  - **Done when**: Hosted URL serves the full React app cleanly with HTTPS, valid service worker, and zero 404s on refresh.
 
-- [ ] **P2.4 — Polish Mobile/Desktop PWA Responsive UX**
-  - **Scope**: Add `@dnd-kit` `TouchSensor` (with press delay to avoid scroll hijacking), responsive single-column swipe/snap mode on narrow viewports, slide-over sidebar drawer, safe-area CSS insets, subtle Offline/Reconnecting status banner, and an in-app "Install App" button (`beforeinstallprompt`).
-  - **Done when**: Board navigation, card creation, drag-and-drop, and Markdown editing work smoothly on mobile viewport sizes and standalone installed windows.
+- [ ] **P2.4 — Polish Mobile/Desktop PWA Responsive UX & In-App Install Button**
+  - **Scope**: Add `@dnd-kit` `TouchSensor` (with press delay to avoid scroll hijacking), responsive single-column swipe/snap mode on narrow viewports, slide-over sidebar drawer, safe-area CSS insets, subtle Offline/Reconnecting status banner, and a prominent in-app **Install App** button (`beforeinstallprompt` + iOS "Add to Home Screen" hint) so users can install directly from the hosted web app without cloning anything.
+  - **Done when**: Clicking **Install App** installs the PWA to desktop/mobile, and board navigation, drag-and-drop, and Markdown editing work smoothly in standalone mode.
 
 - [ ] **P2.5 — Run PWA & Installability Verification**
   - **Scope**: Run Lighthouse PWA audit and test installation on desktop Chrome/Edge and mobile browser (HTTPS or `localhost`).
   - **Done when**: App installs cleanly to OS desktop/home screen, launches in standalone mode, and passes offline boot verification.
+
+- [ ] **P2.6 — Implement Google Drive Cloud Storage Adapter (`packages/storage`)**
+  - **Scope**: Implement `GoogleDriveAdapter` using OAuth 2.0 least-privilege scopes (`drive.file` / `appDataFolder`). Store workspace/board/note JSON + Markdown files in a dedicated Noteboard folder, support `expectedVersion` conflict detection via Drive revision/metadata checks, and subscribe to changes via Drive Changes API / adaptive polling.
+  - **Done when**: User can sign in with Google, create/edit/move cards synced to their Drive across two browser sessions, and disconnect cleanly without leaving tokens in repo files.
+
+- [ ] **P2.7 — Implement Firebase Cloud Storage Adapter (`packages/storage`)**
+  - **Scope**: Implement `FirebaseAdapter` backed by Cloud Firestore (structured collections for workspaces, boards, columns, notes, revisions, comments, proposals), Firebase Auth, and real-time `onSnapshot` subscriptions. Ship starter `firestore.rules` enforcing per-user/workspace access control.
+  - **Done when**: Two authenticated clients see real-time edits/card moves via Firestore, and unauthorized reads/writes are blocked by security rules.
+
+- [ ] **P2.8 — Build Storage Settings UI, Provider Switching & Export/Import Migration**
+  - **Scope**: Add Settings → Storage screen letting users pick and configure **Browser/IndexedDB**, **Local JSON**, **SQLite**, **Google Drive**, or **Firebase**, test connections, inspect active adapter capabilities, and export/import portable `.noteboard-bundle.json` backups (with optional non-destructive migration when switching providers).
+  - **Done when**: A board created in IndexedDB exports and imports cleanly into SQLite, Local JSON, Google Drive, or Firebase with all metadata and Markdown intact.
 
 ---
 
@@ -107,17 +119,21 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Register and Zod-validate `list_boards`, `search_notes`, `get_note`, `create_note`, `update_note` (with `expectedVersion` optimistic locking), `append_agent_block`, `move_card`, and `add_comment`. Ensure all tool mutations broadcast SSE events to connected PWA clients.
   - **Done when**: Calling `create_note`, `append_agent_block`, or `move_card` over MCP immediately reflects in the React PWA with the agent's badge and model label.
 
-- [ ] **P3.5 — Build Local `stdio` MCP CLI Bridge (`apps/mcp-cli`)**
-  - **Scope**: Build a lightweight Node/TS CLI binary (`noteboard-mcp`) that speaks `stdio` MCP locally and proxies tool/resource calls to the configured `NOTEBOARD_URL` and `NOTEBOARD_API_KEY`.
-  - **Done when**: `npx noteboard-mcp` starts cleanly over `stdio` and passes MCP Inspector tool/resource calls against a running `apps/server`.
+- [ ] **P3.5 — Build Zero-Clone `stdio` MCP Bridge & Optional Local Server (`apps/mcp-cli`, `apps/server`)**
+  - **Scope**: Package `apps/mcp-cli` (`noteboard-mcp`) so any harness can run it directly **without cloning the repo** via `npx -y github:<org>/<repo>` (or npm). Connect it directly to **Google Drive**, **Firebase**, **Local JSON** (atomic temp-file-then-rename), **SQLite**, or a remote HTTP `/mcp` URL. Keep `apps/server` strictly optional for self-hosted multi-user REST/SSE/HTTP-MCP deployments.
+  - **Done when**: `npx -y github:<org>/<repo>` starts cleanly over `stdio` without a manual `git clone` and passes MCP Inspector tool/resource calls against configured storage.
 
 - [ ] **P3.6 — Build Agent Control Panel UI (`apps/web`)**
-  - **Scope**: Add a Settings → Agents screen to create/edit agent profiles, generate/revoke scoped API tokens (displayed once on creation), view recent MCP tool call logs, toggle **Pause All Agents**, and one-click copy ready-to-paste MCP client JSON configs (both HTTP and `stdio` bridge formats).
-  - **Done when**: A human can register a new agent in the PWA, copy its MCP config snippet, and revoke/pause it with immediate effect.
+  - **Scope**: Add a Settings → Agents screen to create/edit agent profiles, generate/revoke scoped API tokens (displayed once on creation), view recent MCP tool call logs, toggle **Pause All Agents**, copy ready-to-paste MCP client configs (HTTP & `stdio`), and copy a one-click **GitHub URL Install Prompt** tailored for **Codex**, **Claude**, **VS Code**, **Antigravity**, and **DeepSeek**.
+  - **Done when**: A human can register a new agent in the PWA, copy its MCP config or GitHub install prompt, and revoke/pause it with immediate effect.
 
 - [ ] **P3.7 — Harness Integration & Automated MCP Contract Tests**
   - **Scope**: Write automated MCP protocol integration tests (Vitest + MCP client SDK) covering every tool, scope denial, and `409 Conflict` retry flow. Perform a live end-to-end test with your target agent harness: human creates a card (`For Agent`) in the PWA → harness reads it via MCP, appends a structured note, and moves the card to `Needs Human Review` → human sees the live update in the PWA.
   - **Done when**: All MCP contract tests pass and the live Human ↔ Harness round-trip completes end-to-end.
+
+- [ ] **P3.8 — Build One-Prompt GitHub URL Harness Installer (`INSTALL.md`, `AGENTS.md`, `apps/mcp-cli`)**
+  - **Scope**: Author deterministic, agent-readable `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Implement `noteboard-mcp install --harness <target> [--storage <backend>] [--scope user|project] [--dry-run]` supporting **OpenAI Codex** (`codex mcp add` / `config.toml`), **Claude Code / Desktop** (`claude mcp add` / JSON), **VS Code** (`.vscode/mcp.json`), **Antigravity**, **DeepSeek** (MCP JSON / OpenAPI tool schema), and generic MCP clients (Cursor, Windsurf, Gemini CLI). Enforce backup-before-write, idempotent merging, dry-run diff output, zero secret leakage, and post-install connection verification.
+  - **Done when**: Pasting the GitHub URL into a supported harness with *"install this"* cleanly configures the MCP server and default storage, preserves unrelated MCP servers, backs up the prior config, and passes the verification probe.
 
 ---
 
