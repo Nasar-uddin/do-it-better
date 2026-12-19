@@ -23,9 +23,9 @@ This plan breaks the requirements specification into **6 sequential phases** com
 
 ### Atomic Steps
 
-- [ ] **P1.1 — Bootstrap TypeScript Monorepo**
-  - **Scope**: Initialize `pnpm` workspaces + Turborepo with `apps/web`, `apps/server`, `apps/mcp-cli`, `packages/shared`, and `packages/storage`. Add placeholder `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Configure strict `tsconfig.base.json`, ESLint, Prettier, and Vitest.
-  - **Done when**: `pnpm build`, `pnpm typecheck`, and `pnpm test` pass across all workspace packages.
+- [x] **P1.1 — Bootstrap TypeScript Monorepo**
+  - **Scope**: Initialize `npm` workspaces + Turborepo with `apps/web`, `apps/server`, `apps/mcp-cli`, `packages/shared`, and `packages/storage`. Add placeholder `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Configure strict `tsconfig.base.json`, ESLint, Prettier, and Vitest.
+  - **Done when**: `npm build`, `npm typecheck`, and `npm test` pass across all workspace packages.
 
 - [ ] **P1.2 — Define Shared Domain Schemas (`packages/shared`)**
   - **Scope**: Author canonical Zod schemas and inferred TypeScript types for `ActorRef` (`human` | `agent`), `Workspace`, `Board` (`kind: 'general'`), `Column`, `NoteCard` (with `version`, `audience`, `handoffState`, `priority`, `tags`), and SSE event payloads.

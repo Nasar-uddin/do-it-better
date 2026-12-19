@@ -1,0 +1,9 @@
+{
+  "name": "do-it-better-noteboard",
+  "version": "0.1.0",
+  "status": "placeholder",
+  "description": "Machine-readable harness & storage setup manifest (populated in Phase 3 / P3.8).",
+  "transports": [],
+  "defaultStorage": "indexeddb",
+  "harnesses": ["codex", "claude", "vscode", "antigravity", "deepseek"]
+}
