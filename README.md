@@ -1,78 +1,69 @@
-# React + TypeScript + Vite
+# Do It Better (A note board for Human & AI Agents)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A **React + TypeScript** collaborative noteboard combining **Trello-style Kanban boards** with **Notion-style Markdown notes**, built so humans and AI agents act as first-class co-authors.
 
-Currently, two official plugins are available:
+- **Zero-backend default**: Runs in the browser using a pluggable `StorageAdapter` (planned default: IndexedDB, plus optional Google Drive, Firebase Firestore, Local JSON, SQLite, and PostgreSQL).
+- **Model-agnostic AI connectivity**: Planned MCP server (`stdio` bridge + Streamable HTTP `/mcp`) and REST API so any LLM or agent harness can read, claim, update, and hand off notes.
+- **Opt-in Coding Project Mode**: Isolated project spaces with pinned context docs and optional `.noteboard/` Git sync without cluttering general boards.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Repository Structure
 
-## React Compiler
+This is an **npm workspaces + Turborepo** monorepo.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```text
+├── apps/
+│   ├── web/         # @noteboard/web — React 19 + TypeScript + Vite PWA (Clean Architecture)
+│   ├── server/      # @noteboard/server — Optional self-hosted REST API, SSE hub & HTTP MCP server
+│   └── mcp-cli/     # @noteboard/mcp-cli — Zero-clone stdio MCP bridge, installer & .noteboard/ sync
+├── packages/
+│   ├── shared/      # @noteboard/shared — Canonical Zod schemas & inferred TypeScript types
+│   └── storage/     # @noteboard/storage — Unified StorageAdapter interface & backend adapters
+├── ARCHITECTURE.md  # Clean architecture layers and dependency rules
+├── Requirements.md  # Full product & technical specification
+├── implementation_plan.md  # Phased implementation roadmap (P1–P6)
+├── implementation_done.md  # Completed milestones & verification log
+├── INSTALL.md       # Placeholder for Phase 3 zero-clone AI harness setup
+└── harness-install.json    # Placeholder machine-readable harness manifest
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Prerequisites
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- **Node.js** (v20+ recommended; developed on v24)
+- **npm** (included with Node.js)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
 
+```bash
+# Install workspace dependencies
+npm install
+
+# Run the React web app in development mode
+npm run dev
 ```
+
+## Available Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Starts the `@noteboard/web` Vite dev server. |
+| `npm run build` | Builds all workspaces via Turborepo (`turbo run build`). |
+| `npm run typecheck` | Type-checks all workspaces (`turbo run typecheck`). |
+| `npm run test` | Runs Vitest across all workspaces (`turbo run test`). |
+| `npm run lint` | Runs ESLint across the entire monorepo. |
+| `npm run format` | Formats files with Prettier. |
+| `npm run format:check` | Checks Prettier formatting without modifying files. |
+
+You can also target a single workspace directly, for example:
+
+```bash
+npm run test --workspace=@noteboard/shared
+npm run build --workspace=@noteboard/web
+```
+
+## Documentation
+
+- [Requirements.md](./Requirements.md) — Functional, MCP, storage, security, and non-functional requirements
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Layer boundaries, dependency rules, and monorepo mapping
+- [implementation_plan.md](./implementation_plan.md) — Phased checklist (Phases 1–6)
+- [implementation_done.md](./implementation_done.md) — Completed work & verification notes
+- [Agents.md](./Agents.md) — Development rules and conventions for AI coding agents
