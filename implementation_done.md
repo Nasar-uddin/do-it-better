@@ -40,13 +40,20 @@ Moved the canonical persistence contract and errors into `@noteboard/storage` an
 - **Contract tests**: Reusable `runStorageAdapterContractTests` (`src/testing/storageAdapterContract.ts`) run against both `InMemoryStorageAdapter` and `IndexedDbAdapter` (via `fake-indexeddb/auto`), plus IndexedDB persistence-across-reopen and cross-tab `BroadcastChannel` tests.
 - **Web app wiring**: Added `@noteboard/storage` dependency to `apps/web`, re-exported errors/ports/adapters from `@noteboard/storage`, and switched `AppServicesProvider` default to `new IndexedDbAdapter({ seed: createSeedDataset() })`.
 
+### P1.4 — Implement Transport-Agnostic `NoteboardService` & Optimistic Locking
+Moved the canonical `NoteboardService` into `@noteboard/storage` so it is reused identically across `apps/web`, `apps/mcp-cli`, and `apps/server`:
+
+- **Shared service (`packages/storage/src/noteboardService.ts`)**: Backed strictly by `StorageAdapter`, enforces `expectedVersion` on `updateNote` and `appendAgentBlock` (throwing `VersionConflictError` with `latestNote` snapshot), exposes `listProposals` / `saveProposal`, and emits internal `DomainEvent`s on service-level mutations (`board.updated`, `card.assigned_to_agent`, `comment.added`, `comment.agent_mentioned`) alongside storage-emitted events.
+- **Web app wiring**: Re-exported `NoteboardService` and `AppendAgentBlockInput` from `@noteboard/storage` in `apps/web/src/application/services/noteboardService.ts`.
+- **Unit tests**: Added `packages/storage/src/noteboardService.test.ts` (7 tests covering CRUD, column reordering, optimistic locking, `appendAgentBlock`, revisions, comments, and subscriptions).
+
 ## Verification
 - Build (all 5 workspaces in dependency order): passed (`@noteboard/shared`, `@noteboard/storage`, `@noteboard/server`, `@noteboard/mcp-cli`, `@noteboard/web`).
 - `npm run typecheck --workspaces --if-present` — 5/5 packages passed.
-- `npm run test --workspaces --if-present` — 5/5 packages passed (33 tests total, including 19 in `@noteboard/storage`).
+- `npm run test --workspaces --if-present` — 5/5 packages passed (40 tests total, including 26 in `@noteboard/storage`).
 - `npm run lint` (`eslint .`) — passed with 0 errors and 0 warnings.
 
 *(Note: `turbo run` hit a sandbox read error on `%APPDATA%\turborepo\config.json` after the server restart, so workspace verification was run directly via `npm run ... --workspace`.)*
 
 ## Next Steps
-- **P1.4**: Move/share `NoteboardService` backed strictly by `@noteboard/storage`.
+- **P1.5**: Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`).

@@ -33,9 +33,10 @@ This plan breaks the requirements specification into **6 sequential phases** com
 
 - [x] **P1.3 — Define `StorageAdapter` & Implement Browser IndexedDB Default (`packages/storage`)**
   - **Scope**: Define the canonical `StorageAdapter` interface and contract test suite in `packages/storage`. Implement **`IndexedDbAdapter`** (via `idb` or Dexie with `BroadcastChannel` cross-tab live updates) as the zero-config default so the React app boots with seeded sample data and works 100% locally in the browser with no backend server.
-  - **Done when**: `IndexedDbAdapter` passes the `StorageAdapter` contract tests and edits persist across browser reloads and sync live across open tabs.
+  - **Done when**: `IndexedDbAdapter` passes the `StorageAdapter` contract tests and edits persist across browser reloads and sync live across open tabs. 
 
-- [ ] **P1.4 — Implement Transport-Agnostic `NoteboardService` & Optimistic Locking**
+
+- [x] **P1.4 — Implement Transport-Agnostic `NoteboardService` & Optimistic Locking**
   - **Scope**: Build `NoteboardService` backed strictly by `StorageAdapter` (never direct IndexedDB or DB calls) so it is reused identically by the browser PWA, cloud adapters, `apps/mcp-cli`, and optional `apps/server`. Enforce `expectedVersion` on note updates (returning a typed conflict snapshot on stale writes) and emit internal domain events on every mutation.
   - **Done when**: Unit tests verify CRUD, column reordering, and version-conflict handling through `NoteboardService`.
 

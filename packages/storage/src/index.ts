@@ -7,3 +7,4 @@ export * from './errors.js';
 export * from './storageAdapter.js';
 export * from './inMemoryAdapter.js';
 export * from './indexedDbAdapter.js';
+export * from './noteboardService.js';
