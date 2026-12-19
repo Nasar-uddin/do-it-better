@@ -1,29 +1,33 @@
+/**
+ * Canonical domain types are defined with Zod schemas in @noteboard/shared.
+ * Re-exported here so apps/web keeps its clean architecture layer boundary.
+ */
 export type {
   ActorRef,
   ActorType,
   AgentActionScope,
   AgentPermissionProfile,
   AgentProfile,
-} from './actor.ts';
-export type { Board, BoardKind, Column } from './board.ts';
-export type {
   AgentProposal,
+  Audience,
   AuditChannel,
   AuditLogEntry,
+  Board,
+  BoardKind,
+  CardClaim,
+  CardCodeContext,
+  Column,
   Comment,
   DomainEvent,
   DomainEventType,
-  ProposalActionType,
-  ProposalStatus,
-} from './collaboration.ts';
-export type {
-  Audience,
-  CardClaim,
-  CardCodeContext,
   HandoffState,
   NoteCard,
   NoteRevision,
   Priority,
+  ProjectSpace,
+  ProposalActionType,
+  ProposalStatus,
   RelatedFileRef,
-} from './note.ts';
-export type { ProjectSpace, Workspace } from './workspace.ts';
+  VerificationStatus,
+  Workspace,
+} from '@noteboard/shared';

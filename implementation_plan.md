@@ -27,7 +27,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Initialize `npm` workspaces + Turborepo with `apps/web`, `apps/server`, `apps/mcp-cli`, `packages/shared`, and `packages/storage`. Add placeholder `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Configure strict `tsconfig.base.json`, ESLint, Prettier, and Vitest.
   - **Done when**: `npm build`, `npm typecheck`, and `npm test` pass across all workspace packages.
 
-- [ ] **P1.2 — Define Shared Domain Schemas (`packages/shared`)**
+- [x] **P1.2 — Define Shared Domain Schemas (`packages/shared`)**
   - **Scope**: Author canonical Zod schemas and inferred TypeScript types for `ActorRef` (`human` | `agent`), `Workspace`, `Board` (`kind: 'general'`), `Column`, `NoteCard` (with `version`, `audience`, `handoffState`, `priority`, `tags`), and SSE event payloads.
   - **Done when**: Unit tests validate valid/invalid payloads and both `apps/web` and `apps/server` import types directly from `@noteboard/shared`.
 

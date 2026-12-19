@@ -1,4 +1,4 @@
-import type { NoteCard } from './entities/note.ts';
+import type { NoteCard } from './entities/index.ts';
 
 export class DomainError extends Error {
   readonly code: string;
