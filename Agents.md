@@ -1,7 +1,7 @@
-Project requirements is on `Requirements.md` and implentation plan is on `IMPLEMENTATION.md`. Always refer to these files for implementation details.
+Project requirements is on `Requirements.md` and implentation plan is on `IMPLEMENTATION.md` and architecture is on `ARCHITECTURE.md`. Always refer to these files for implementation details.
 
 ## Core Principles
-- **Minimalism:** Think before you code.
+- **Before you Start** Think before you code. If you have any questions or query or doubts, ask me and wait for my response.
 - **Minimalism:** Write the simplest, most readable code that solves the problem. Avoid premature abstractions, unnecessary dependencies, and speculative features.
 - **Scope Discipline:** Modify only files directly relevant to the task. Do not refactor unrelated code, change formatting in untouched sections, or rename existing public APIs unless explicitly requested.
 - **Root-Cause Fixes:** Fix underlying issues rather than applying superficial workarounds or suppressing errors/warnings.
