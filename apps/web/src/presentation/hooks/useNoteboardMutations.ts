@@ -31,7 +31,10 @@ export function useMoveCardsMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ updates, actor = DEFAULT_LOCAL_ACTOR }: MoveCardsVariables) => {
+    mutationFn: async ({
+      updates,
+      actor = DEFAULT_LOCAL_ACTOR,
+    }: MoveCardsVariables) => {
       const results: NoteCard[] = [];
       for (const update of updates) {
         const moved = await noteboard.moveCard({
@@ -171,6 +174,128 @@ export function useCreateCardMutation() {
         handoffNote: `Added "${created.title}"`,
         channel: 'web',
       });
+    },
+    onSettled: (_data, _err, { boardId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: noteboardQueryKeys.notes({ boardId }),
+      });
+    },
+  });
+}
+
+export interface SaveBoardVariables {
+  board: Board;
+  actor?: ActorRef;
+}
+
+export function useSaveBoardMutation() {
+  const noteboard = useNoteboardService();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ board, actor = DEFAULT_LOCAL_ACTOR }: SaveBoardVariables) =>
+      noteboard.saveBoard(
+        {
+          ...board,
+          updatedAt: new Date().toISOString(),
+        },
+        actor,
+      ),
+    onMutate: async ({ board }) => {
+      const queryKey = noteboardQueryKeys.boards(board.workspaceId);
+      await queryClient.cancelQueries({ queryKey });
+
+      const previousBoards = queryClient.getQueryData<Board[]>(queryKey);
+      if (previousBoards) {
+        queryClient.setQueryData<Board[]>(
+          queryKey,
+          previousBoards.map((existing) =>
+            existing.id === board.id ? board : existing,
+          ),
+        );
+      }
+
+      return { previousBoards, queryKey };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousBoards) {
+        queryClient.setQueryData(context.queryKey, context.previousBoards);
+      }
+    },
+    onSettled: (_data, _err, { board }) => {
+      void queryClient.invalidateQueries({
+        queryKey: noteboardQueryKeys.boards(board.workspaceId),
+      });
+    },
+  });
+}
+
+export interface UpdateNoteVariables {
+  boardId: string;
+  noteId: string;
+  expectedVersion: number;
+  title?: string;
+  markdown?: string;
+  color?: string | null;
+  summary?: string;
+  actor?: ActorRef;
+}
+
+export function useUpdateNoteMutation() {
+  const noteboard = useNoteboardService();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      noteId,
+      expectedVersion,
+      title,
+      markdown,
+      color,
+      summary,
+      actor = DEFAULT_LOCAL_ACTOR,
+    }: UpdateNoteVariables) =>
+      noteboard.updateNote({
+        noteId,
+        expectedVersion,
+        actor,
+        title,
+        markdown,
+        color,
+        summary,
+        channel: 'web',
+      }),
+    onMutate: async ({ boardId, noteId, title, markdown, color }) => {
+      const queryKey = noteboardQueryKeys.notes({ boardId });
+      await queryClient.cancelQueries({ queryKey });
+
+      const previousNotes = queryClient.getQueryData<NoteCard[]>(queryKey);
+      if (previousNotes) {
+        queryClient.setQueryData<NoteCard[]>(
+          queryKey,
+          previousNotes.map((note) => {
+            if (note.id !== noteId) return note;
+            return {
+              ...note,
+              title: title ?? note.title,
+              markdown: markdown ?? note.markdown,
+              color:
+                color === null
+                  ? undefined
+                  : color !== undefined
+                    ? color
+                    : note.color,
+            };
+          }),
+        );
+      }
+
+      return { previousNotes, queryKey };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousNotes) {
+        queryClient.setQueryData(context.queryKey, context.previousNotes);
+      }
     },
     onSettled: (_data, _err, { boardId }) => {
       void queryClient.invalidateQueries({

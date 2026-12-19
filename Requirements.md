@@ -62,11 +62,15 @@ Each board must support switching between views over the same underlying data:
 
 1. **Kanban View (Trello-style)**
 
-   * Subtle tinted board canvas with horizontal scrollable list columns (customizable titles, colors, and optional WIP limits).
+   * Subtle tinted board canvas with horizontal scrollable list columns (editable board names, editable column titles, **Add Column** action, customizable colors, and optional WIP limits).
 
    * Smooth drag-and-drop for cards across/within columns and reordering columns (using `@dnd-kit`).
 
+   * Hovering over any column or card reveals a small color icon to change its background/accent color (including resetting to default).
+
    * Compact Trello-style card previews showing colored label chips/tags, title, short status pill when relevant, and a quiet footer with a **short name/initials label + small badge** indicating who created or owns the card, plus comment/checklist counts.
+
+   * **Floating Card (Picture-in-Picture)**: Each card offers an option to pop out into a floating always-on-top window outside the browser (via the Document Picture-in-Picture API, with popup window fallback) where users can view and edit the card title and note body live while working in other apps.
 
    * Optional swimlanes grouped by **Assignee** or **Priority**.
 
@@ -287,6 +291,7 @@ export interface NoteCard {
   audience: Audience;       // Who this note is primarily written for
   handoffState: HandoffState;
   priority: 'low' | 'medium' | 'high' | 'urgent';
+  color?: string;           // Optional customizable card color key
   tags: string[];
   claimedBy?: {
     agentId: string;

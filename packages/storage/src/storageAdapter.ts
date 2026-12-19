@@ -48,6 +48,7 @@ export interface CreateNoteInput {
   audience: Audience;
   handoffState?: HandoffState;
   priority?: Priority;
+  color?: string;
   tags?: string[];
   codeContext?: CardCodeContext;
   channel?: AuditChannel;
@@ -63,6 +64,7 @@ export interface UpdateNoteInput {
   audience?: Audience;
   handoffState?: HandoffState;
   priority?: Priority;
+  color?: string | null;
   tags?: string[];
   codeContext?: CardCodeContext;
   summary?: string;

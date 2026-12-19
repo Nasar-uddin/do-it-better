@@ -1,7 +1,8 @@
 import { Moon, Sun } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCard } from '../../domain/index.ts';
 import { KanbanBoard } from '../features/board/index.ts';
+import { useSaveBoardMutation } from '../hooks/useNoteboardMutations.ts';
 import {
   useBoardsQuery,
   useNotesQuery,
@@ -60,6 +61,38 @@ export function AppShell() {
   const notesQuery = useNotesQuery(
     activeBoard ? { boardId: activeBoard.id } : undefined,
   );
+  const saveBoardMutation = useSaveBoardMutation();
+
+  const [isEditingBoardTitle, setIsEditingBoardTitle] = useState(false);
+  const [boardTitleDraft, setBoardTitleDraft] = useState('');
+  const boardTitleInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isEditingBoardTitle) {
+      boardTitleInputRef.current?.focus();
+      boardTitleInputRef.current?.select();
+    }
+  }, [isEditingBoardTitle]);
+
+  const handleRenameBoard = (boardId: string, title: string) => {
+    const target = boards.find((board) => board.id === boardId);
+    if (!target) return;
+    saveBoardMutation.mutate({
+      board: {
+        ...target,
+        title,
+      },
+    });
+  };
+
+  const commitActiveBoardTitle = () => {
+    setIsEditingBoardTitle(false);
+    if (!activeBoard) return;
+    const trimmed = boardTitleDraft.trim();
+    if (trimmed && trimmed !== activeBoard.title) {
+      handleRenameBoard(activeBoard.id, trimmed);
+    }
+  };
 
   const filterCounts = useMemo(() => {
     const boardNotes = activeBoard ? (notesQuery.data ?? []) : [];
@@ -94,15 +127,49 @@ export function AppShell() {
         onToggleCollapse={toggleSidebar}
         onSelectWorkspace={setActiveWorkspaceId}
         onSelectBoard={setActiveBoardId}
+        onRenameBoard={handleRenameBoard}
         onSelectFilter={setActiveFilter}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-border/70 bg-background/80 px-4 backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
-              {activeBoard ? activeBoard.title : 'Noteboard'}
-            </h1>
+            {activeBoard && isEditingBoardTitle ? (
+              <input
+                ref={boardTitleInputRef}
+                type="text"
+                value={boardTitleDraft}
+                aria-label="Edit active board name"
+                onChange={(event) => setBoardTitleDraft(event.target.value)}
+                onBlur={commitActiveBoardTitle}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commitActiveBoardTitle();
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setIsEditingBoardTitle(false);
+                  }
+                }}
+                className="min-w-0 rounded-md border border-input bg-card px-2 py-0.5 text-sm font-semibold tracking-tight outline-none focus:ring-2 focus:ring-ring sm:text-base"
+              />
+            ) : activeBoard ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setBoardTitleDraft(activeBoard.title);
+                  setIsEditingBoardTitle(true);
+                }}
+                title="Click to rename board"
+                className="truncate rounded-md px-1.5 py-0.5 text-left text-sm font-semibold tracking-tight transition-colors hover:bg-accent sm:text-base"
+              >
+                {activeBoard.title}
+              </button>
+            ) : (
+              <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
+                Noteboard
+              </h1>
+            )}
             {activeFilter !== 'all' && (
               <Badge variant="default">{getFilterLabel(activeFilter)}</Badge>
             )}

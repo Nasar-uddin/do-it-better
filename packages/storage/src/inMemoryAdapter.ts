@@ -140,6 +140,7 @@ export class InMemoryStorageAdapter implements StorageAdapter {
       audience: input.audience,
       handoffState: input.handoffState ?? 'none',
       priority: input.priority ?? 'medium',
+      color: input.color,
       tags: input.tags ?? [],
       linkedNoteIds: [],
       codeContext: input.codeContext,
@@ -187,6 +188,12 @@ export class InMemoryStorageAdapter implements StorageAdapter {
       audience: input.audience ?? existing.audience,
       handoffState: input.handoffState ?? existing.handoffState,
       priority: input.priority ?? existing.priority,
+      color:
+        input.color === null
+          ? undefined
+          : input.color !== undefined
+            ? input.color
+            : existing.color,
       tags: input.tags ?? existing.tags,
       codeContext: input.codeContext !== undefined ? input.codeContext : existing.codeContext,
       version: existing.version + 1,

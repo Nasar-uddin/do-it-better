@@ -5,11 +5,22 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import type { Column, NoteCard } from '../../../domain/index.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { cn } from '../../lib/utils.ts';
+import { ColorPickerButton } from './ColorPickerButton.tsx';
 import { KanbanCard } from './KanbanCard.tsx';
+import {
+  getColumnSurfaceClass,
+  getColumnSurfaceStyle,
+} from './kanbanHelpers.ts';
 
 export interface KanbanColumnProps {
   column: Column;
@@ -17,6 +28,10 @@ export interface KanbanColumnProps {
   isOverlay?: boolean;
   onAddCard?: (columnId: string, title: string) => void;
   onSelectCard?: (noteId: string) => void;
+  onRenameColumn?: (columnId: string, title: string) => void;
+  onChangeColumnColor?: (columnId: string, color: string | null) => void;
+  onChangeCardColor?: (noteId: string, color: string | null) => void;
+  onFloatCard?: (note: NoteCard) => void;
   canAddCard?: boolean;
 }
 
@@ -26,11 +41,19 @@ export function KanbanColumn({
   isOverlay = false,
   onAddCard,
   onSelectCard,
+  onRenameColumn,
+  onChangeColumnColor,
+  onChangeCardColor,
+  onFloatCard,
   canAddCard = true,
 }: KanbanColumnProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(column.title);
+
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   const {
     attributes,
@@ -55,14 +78,33 @@ export function KanbanColumn({
     }
   }, [isAdding]);
 
+  useEffect(() => {
+    if (isEditingTitle) {
+      titleInputRef.current?.focus();
+      titleInputRef.current?.select();
+    }
+  }, [isEditingTitle]);
+
+  const surfaceStyle = getColumnSurfaceStyle(column.color);
   const style = {
     transform: CSS.Translate.toString(transform),
     transition,
+    ...surfaceStyle,
   };
 
   const cardIds = notes.map((note) => note.id);
   const isOverWipLimit =
     column.wipLimit !== undefined && notes.length > column.wipLimit;
+
+  const commitColumnTitle = () => {
+    const trimmed = titleDraft.trim();
+    setIsEditingTitle(false);
+    if (trimmed && trimmed !== column.title) {
+      onRenameColumn?.(column.id, trimmed);
+    } else {
+      setTitleDraft(column.title);
+    }
+  };
 
   const submitDraft = () => {
     const trimmed = draftTitle.trim();
@@ -93,16 +135,17 @@ export function KanbanColumn({
   return (
     <section
       ref={isOverlay ? undefined : setNodeRef}
-      style={isOverlay ? undefined : style}
+      style={isOverlay ? surfaceStyle : style}
       aria-label={column.title}
       className={cn(
-        'flex max-h-full w-72 shrink-0 flex-col rounded-xl bg-list p-2.5 shadow-sm ring-1 ring-border/60 transition-colors',
+        'group/col flex max-h-full w-72 shrink-0 flex-col rounded-xl p-2.5 shadow-sm ring-1 ring-border/60 transition-colors',
+        getColumnSurfaceClass(column.color),
         isDragging && 'opacity-40',
         isOver && !isDragging && 'ring-primary/40',
         isOverlay && 'rotate-1 shadow-xl ring-2 ring-primary/50',
       )}
     >
-      <div className="mb-2 flex items-center justify-between gap-2 px-1 pt-0.5">
+      <div className="mb-2 flex items-center justify-between gap-1.5 px-1 pt-0.5">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <button
             type="button"
@@ -114,28 +157,71 @@ export function KanbanColumn({
           >
             <GripVertical className="h-3.5 w-3.5" />
           </button>
-          <h2 className="truncate text-[13px] font-semibold tracking-tight text-foreground">
-            {column.title}
-          </h2>
+
+          {isEditingTitle ? (
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={titleDraft}
+              aria-label="Edit column name"
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onBlur={commitColumnTitle}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitColumnTitle();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setTitleDraft(column.title);
+                  setIsEditingTitle(false);
+                }
+              }}
+              className="min-w-0 flex-1 rounded border border-input bg-card px-1.5 py-0.5 text-[13px] font-semibold tracking-tight text-foreground outline-none focus:ring-2 focus:ring-ring"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (!isOverlay && onRenameColumn) {
+                  setTitleDraft(column.title);
+                  setIsEditingTitle(true);
+                }
+              }}
+              title="Click to rename column"
+              className="min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left text-[13px] font-semibold tracking-tight text-foreground hover:bg-accent/70"
+            >
+              {column.title}
+            </button>
+          )}
         </div>
 
-        <span
-          className={cn(
-            'shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium',
-            isOverWipLimit
-              ? 'bg-rose-500/15 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200'
-              : 'text-muted-foreground',
+        <div className="flex shrink-0 items-center gap-0.5">
+          {!isOverlay && onChangeColumnColor && (
+            <ColorPickerButton
+              value={column.color}
+              label={`Change color for ${column.title} column`}
+              onChange={(color) => onChangeColumnColor(column.id, color)}
+            />
           )}
-          title={
-            column.wipLimit !== undefined
-              ? `${notes.length} of ${column.wipLimit} limit`
-              : `${notes.length} cards`
-          }
-        >
-          {column.wipLimit !== undefined
-            ? `${notes.length}/${column.wipLimit}`
-            : notes.length}
-        </span>
+
+          <span
+            className={cn(
+              'shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium',
+              isOverWipLimit
+                ? 'bg-rose-500/15 text-rose-700 dark:bg-rose-400/20 dark:text-rose-200'
+                : 'text-muted-foreground',
+            )}
+            title={
+              column.wipLimit !== undefined
+                ? `${notes.length} of ${column.wipLimit} limit`
+                : `${notes.length} cards`
+            }
+          >
+            {column.wipLimit !== undefined
+              ? `${notes.length}/${column.wipLimit}`
+              : notes.length}
+          </span>
+        </div>
       </div>
 
       <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
@@ -145,6 +231,8 @@ export function KanbanColumn({
               key={note.id}
               note={note}
               onSelect={onSelectCard}
+              onChangeColor={onChangeCardColor}
+              onFloatCard={onFloatCard}
             />
           ))}
 

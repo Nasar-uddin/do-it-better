@@ -21,6 +21,7 @@ export const NoteCardSchema = z.object({
   audience: AudienceSchema,
   handoffState: HandoffStateSchema,
   priority: PrioritySchema,
+  color: z.string().min(1).optional(),
   tags: z.array(z.string().min(1)),
   claimedBy: CardClaimSchema.optional(),
   linkedNoteIds: z.array(z.string().min(1)),

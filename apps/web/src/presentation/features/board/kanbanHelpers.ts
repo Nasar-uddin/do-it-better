@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Column, NoteCard } from '../../../domain/index.ts';
 
 export const ORDER_STEP = 1000;
@@ -195,4 +196,99 @@ export function getStatusPill(state: NoteCard['handoffState']): {
     default:
       return null;
   }
+}
+
+export interface SurfaceColorOption {
+  id: string;
+  label: string;
+  swatchClass: string;
+  columnClass: string;
+  cardClass: string;
+}
+
+export const SURFACE_COLOR_OPTIONS: SurfaceColorOption[] = [
+  {
+    id: 'slate',
+    label: 'Slate',
+    swatchClass: 'bg-slate-400 dark:bg-slate-500',
+    columnClass: 'bg-slate-200/70 dark:bg-slate-800/70',
+    cardClass: 'bg-slate-100 dark:bg-slate-800/90',
+  },
+  {
+    id: 'sky',
+    label: 'Sky',
+    swatchClass: 'bg-sky-400 dark:bg-sky-500',
+    columnClass: 'bg-sky-100/80 dark:bg-sky-950/55',
+    cardClass: 'bg-sky-50 dark:bg-sky-950/80',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald',
+    swatchClass: 'bg-emerald-400 dark:bg-emerald-500',
+    columnClass: 'bg-emerald-100/80 dark:bg-emerald-950/55',
+    cardClass: 'bg-emerald-50 dark:bg-emerald-950/80',
+  },
+  {
+    id: 'amber',
+    label: 'Amber',
+    swatchClass: 'bg-amber-400 dark:bg-amber-500',
+    columnClass: 'bg-amber-100/80 dark:bg-amber-950/55',
+    cardClass: 'bg-amber-50 dark:bg-amber-950/80',
+  },
+  {
+    id: 'violet',
+    label: 'Violet',
+    swatchClass: 'bg-violet-400 dark:bg-violet-500',
+    columnClass: 'bg-violet-100/80 dark:bg-violet-950/55',
+    cardClass: 'bg-violet-50 dark:bg-violet-950/80',
+  },
+  {
+    id: 'rose',
+    label: 'Rose',
+    swatchClass: 'bg-rose-400 dark:bg-rose-500',
+    columnClass: 'bg-rose-100/80 dark:bg-rose-950/55',
+    cardClass: 'bg-rose-50 dark:bg-rose-950/80',
+  },
+];
+
+export function getColumnSurfaceClass(color?: string): string {
+  if (!color) return 'bg-list';
+  return (
+    SURFACE_COLOR_OPTIONS.find((option) => option.id === color)?.columnClass ??
+    'bg-list'
+  );
+}
+
+export function getCardSurfaceClass(color?: string): string {
+  if (!color) return 'bg-card';
+  return (
+    SURFACE_COLOR_OPTIONS.find((option) => option.id === color)?.cardClass ??
+    'bg-card'
+  );
+}
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function isCustomHexColor(color?: string): boolean {
+  return Boolean(color && HEX_COLOR_RE.test(color));
+}
+
+export function getColumnSurfaceStyle(
+  color?: string,
+): CSSProperties | undefined {
+  if (!color || !isCustomHexColor(color)) {
+    return undefined;
+  }
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 22%, var(--list))`,
+  };
+}
+
+export function getCardSurfaceStyle(color?: string): CSSProperties | undefined {
+  if (!color || !isCustomHexColor(color)) {
+    return undefined;
+  }
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 18%, var(--card))`,
+  };
 }

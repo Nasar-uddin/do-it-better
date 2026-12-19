@@ -4,8 +4,11 @@ import {
   ORDER_STEP,
   applyCardMoveUpdates,
   computeCardMoveUpdates,
+  getCardSurfaceStyle,
   getCardsForColumn,
+  getColumnSurfaceStyle,
   getNextAppendOrder,
+  isCustomHexColor,
 } from './kanbanHelpers.ts';
 
 function makeNote(
@@ -94,5 +97,20 @@ describe('kanbanHelpers', () => {
     );
     expect(getCardsForColumn(updated, 'col-2')[0]?.handoffState).toBe('needs_human_review');
     expect(getCardsForColumn(updated, 'col-1')).toHaveLength(0);
+  });
+
+  it('detects custom hex colors and generates theme-aware surface styles', () => {
+    expect(isCustomHexColor('#3b82f6')).toBe(true);
+    expect(isCustomHexColor('sky')).toBe(false);
+    expect(isCustomHexColor(undefined)).toBe(false);
+
+    expect(getColumnSurfaceStyle('#3b82f6')).toEqual({
+      backgroundColor: 'color-mix(in srgb, #3b82f6 22%, var(--list))',
+    });
+    expect(getCardSurfaceStyle('#3b82f6')).toEqual({
+      backgroundColor: 'color-mix(in srgb, #3b82f6 18%, var(--card))',
+    });
+    expect(getColumnSurfaceStyle('sky')).toBeUndefined();
+    expect(getCardSurfaceStyle('rose')).toBeUndefined();
   });
 });

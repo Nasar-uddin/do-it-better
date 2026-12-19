@@ -6,8 +6,10 @@ import {
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   UserCheck,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { Board, Workspace } from '../../domain/index.ts';
 import type { SidebarFilter } from '../stores/uiStore.ts';
 import { cn } from '../lib/utils.ts';
@@ -32,6 +34,7 @@ export interface AppSidebarProps {
   onToggleCollapse: () => void;
   onSelectWorkspace: (workspaceId: string) => void;
   onSelectBoard: (boardId: string) => void;
+  onRenameBoard?: (boardId: string, title: string) => void;
   onSelectFilter: (filter: SidebarFilter) => void;
 }
 
@@ -56,8 +59,28 @@ export function AppSidebar({
   onToggleCollapse,
   onSelectWorkspace,
   onSelectBoard,
+  onRenameBoard,
   onSelectFilter,
 }: AppSidebarProps) {
+  const [editingBoardId, setEditingBoardId] = useState<string | null>(null);
+  const [boardDraft, setBoardDraft] = useState('');
+  const boardInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (editingBoardId) {
+      boardInputRef.current?.focus();
+      boardInputRef.current?.select();
+    }
+  }, [editingBoardId]);
+
+  const commitBoardRename = (board: Board) => {
+    const trimmed = boardDraft.trim();
+    setEditingBoardId(null);
+    if (trimmed && trimmed !== board.title) {
+      onRenameBoard?.(board.id, trimmed);
+    }
+  };
+
   const getCount = (id: SidebarFilter): number => {
     if (id === 'in_review') return filterCounts.inReview;
     if (id === 'assigned') return filterCounts.assigned;
@@ -147,25 +170,71 @@ export function AppSidebar({
           <ul className="space-y-0.5">
             {boards.map((board) => {
               const isActive = board.id === activeBoardId;
+              const isEditing = editingBoardId === board.id && !collapsed;
               return (
-                <li key={board.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectBoard(board.id)}
-                    title={board.title}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                      isActive &&
-                        'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
-                      collapsed && 'justify-center px-0',
-                    )}
-                  >
-                    <FolderKanban className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    {!collapsed && (
-                      <span className="truncate">{board.title}</span>
-                    )}
-                  </button>
+                <li key={board.id} className="group/board">
+                  {isEditing ? (
+                    <div className="flex items-center gap-1.5 px-1.5 py-1">
+                      <FolderKanban className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <input
+                        ref={boardInputRef}
+                        type="text"
+                        value={boardDraft}
+                        aria-label="Edit board name"
+                        onChange={(event) => setBoardDraft(event.target.value)}
+                        onBlur={() => commitBoardRename(board)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            commitBoardRename(board);
+                          } else if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setEditingBoardId(null);
+                          }
+                        }}
+                        className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-0.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={cn(
+                        'flex items-center rounded-md transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                        isActive &&
+                          'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectBoard(board.id)}
+                        title={board.title}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm',
+                          collapsed && 'justify-center px-0',
+                        )}
+                      >
+                        <FolderKanban className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        {!collapsed && (
+                          <span className="truncate">{board.title}</span>
+                        )}
+                      </button>
+                      {!collapsed && onRenameBoard && (
+                        <button
+                          type="button"
+                          aria-label={`Rename ${board.title}`}
+                          title="Rename board"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setBoardDraft(board.title);
+                            setEditingBoardId(board.id);
+                          }}
+                          className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-background/60 hover:text-foreground group-hover/board:opacity-100 focus-visible:opacity-100"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}

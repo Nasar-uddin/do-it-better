@@ -16,13 +16,19 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
-import { useMemo, useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Board, Column, NoteCard } from '../../../domain/index.ts';
+import { Button } from '../../components/ui/button.tsx';
 import {
   useCreateCardMutation,
   useMoveCardsMutation,
   useReorderColumnsMutation,
+  useSaveBoardMutation,
+  useUpdateNoteMutation,
 } from '../../hooks/useNoteboardMutations.ts';
+import { FloatingCardPortal } from './FloatingCardPortal.tsx';
+import { openFloatingCardWindow } from './floatingWindow.ts';
 import { KanbanCard } from './KanbanCard.tsx';
 import {
   computeCardMoveUpdates,
@@ -54,9 +60,26 @@ export function KanbanBoard({
   const [dragNotes, setDragNotes] = useState<NoteCard[] | null>(null);
   const [dragColumns, setDragColumns] = useState<Column[] | null>(null);
 
+  const [isAddingColumn, setIsAddingColumn] = useState(false);
+  const [newColumnTitle, setNewColumnTitle] = useState('');
+  const newColumnInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [floatingCard, setFloatingCard] = useState<{
+    noteId: string;
+    window: Window;
+  } | null>(null);
+
   const moveCardsMutation = useMoveCardsMutation();
   const reorderColumnsMutation = useReorderColumnsMutation();
   const createCardMutation = useCreateCardMutation();
+  const saveBoardMutation = useSaveBoardMutation();
+  const updateNoteMutation = useUpdateNoteMutation();
+
+  useEffect(() => {
+    if (isAddingColumn) {
+      newColumnInputRef.current?.focus();
+    }
+  }, [isAddingColumn]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -76,6 +99,31 @@ export function KanbanBoard({
 
   const columnIds = useMemo(() => columns.map((c) => c.id), [columns]);
   const displayNotes = dragNotes ?? notes;
+
+  const floatingNote = useMemo(() => {
+    if (!floatingCard) return null;
+    return (
+      allBoardNotes.find((note) => note.id === floatingCard.noteId) ?? null
+    );
+  }, [floatingCard, allBoardNotes]);
+
+  const closeFloatingCard = useCallback(() => {
+    setFloatingCard(null);
+  }, []);
+
+  const handleFloatCard = useCallback(
+    (note: NoteCard) => {
+      if (floatingCard?.window && !floatingCard.window.closed) {
+        floatingCard.window.close();
+      }
+      void openFloatingCardWindow(note.title).then((win) => {
+        if (win) {
+          setFloatingCard({ noteId: note.id, window: win });
+        }
+      });
+    },
+    [floatingCard],
+  );
 
   const findColumnId = (id: string, list: NoteCard[]): string | null => {
     if (columns.some((col) => col.id === id)) {
@@ -131,8 +179,6 @@ export function KanbanBoard({
         return current;
       }
 
-      // Compute temporary preview order values inside the target column so the
-      // card renders smoothly at the hovered slot before drop.
       const updatedTargetCards = [
         ...targetColumnCards.slice(0, insertIndex),
         { ...nextCard, columnId: overColumnId },
@@ -245,45 +291,178 @@ export function KanbanBoard({
     });
   };
 
-  return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCorners}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDragCancel={handleDragCancel}
-    >
-      <div className="flex h-full items-start gap-3 pb-2">
-        <SortableContext
-          items={columnIds}
-          strategy={horizontalListSortingStrategy}
-        >
-          {columns.map((column) => (
-            <KanbanColumn
-              key={column.id}
-              column={column}
-              notes={getCardsForColumn(displayNotes, column.id)}
-              onAddCard={handleAddCard}
-              onSelectCard={onSelectCard}
-            />
-          ))}
-        </SortableContext>
-      </div>
+  const handleRenameColumn = (columnId: string, title: string) => {
+    saveBoardMutation.mutate({
+      board: {
+        ...board,
+        columns: board.columns.map((col) =>
+          col.id === columnId ? { ...col, title } : col,
+        ),
+      },
+    });
+  };
 
-      <DragOverlay>
-        {activeDrag?.type === 'card' && (
-          <KanbanCard note={activeDrag.note} isOverlay />
-        )}
-        {activeDrag?.type === 'column' && (
-          <KanbanColumn
-            column={activeDrag.column}
-            notes={getCardsForColumn(displayNotes, activeDrag.column.id)}
-            isOverlay
-            canAddCard={false}
-          />
-        )}
-      </DragOverlay>
-    </DndContext>
+  const handleChangeColumnColor = (columnId: string, color: string | null) => {
+    saveBoardMutation.mutate({
+      board: {
+        ...board,
+        columns: board.columns.map((col) =>
+          col.id === columnId
+            ? { ...col, color: color ?? undefined }
+            : col,
+        ),
+      },
+    });
+  };
+
+  const handleChangeCardColor = (noteId: string, color: string | null) => {
+    const note = allBoardNotes.find((item) => item.id === noteId);
+    if (!note) return;
+    updateNoteMutation.mutate({
+      boardId: board.id,
+      noteId: note.id,
+      expectedVersion: note.version,
+      color,
+      summary: color ? `Set card color to ${color}` : 'Reset card color',
+    });
+  };
+
+  const handleAddColumnSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = newColumnTitle.trim();
+    if (!trimmed) return;
+
+    const maxOrder = board.columns.reduce(
+      (max, col) => Math.max(max, col.order),
+      -1,
+    );
+    const newColumn: Column = {
+      id: `col-${Date.now()}`,
+      boardId: board.id,
+      title: trimmed,
+      order: maxOrder + 1,
+    };
+
+    saveBoardMutation.mutate({
+      board: {
+        ...board,
+        columns: [...board.columns, newColumn],
+      },
+    });
+
+    setNewColumnTitle('');
+    setIsAddingColumn(false);
+  };
+
+  return (
+    <>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        <div className="flex h-full items-start gap-3 pb-2">
+          <SortableContext
+            items={columnIds}
+            strategy={horizontalListSortingStrategy}
+          >
+            {columns.map((column) => (
+              <KanbanColumn
+                key={column.id}
+                column={column}
+                notes={getCardsForColumn(displayNotes, column.id)}
+                onAddCard={handleAddCard}
+                onSelectCard={onSelectCard}
+                onRenameColumn={handleRenameColumn}
+                onChangeColumnColor={handleChangeColumnColor}
+                onChangeCardColor={handleChangeCardColor}
+                onFloatCard={handleFloatCard}
+              />
+            ))}
+          </SortableContext>
+
+          <div className="w-72 shrink-0">
+            {isAddingColumn ? (
+              <form
+                onSubmit={handleAddColumnSubmit}
+                className="rounded-xl bg-list p-2.5 shadow-sm ring-1 ring-border/60"
+              >
+                <input
+                  ref={newColumnInputRef}
+                  type="text"
+                  value={newColumnTitle}
+                  onChange={(event) => setNewColumnTitle(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault();
+                      setNewColumnTitle('');
+                      setIsAddingColumn(false);
+                    }
+                  }}
+                  placeholder="Enter column name..."
+                  aria-label="New column name"
+                  className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm text-card-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+                />
+                <div className="mt-2 flex items-center gap-1.5">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!newColumnTitle.trim()}
+                  >
+                    Add column
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Cancel adding column"
+                    onClick={() => {
+                      setNewColumnTitle('');
+                      setIsAddingColumn(false);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAddingColumn(true)}
+                className="flex w-full items-center gap-2 rounded-xl border border-dashed border-border/80 bg-list/50 px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-list hover:text-foreground"
+              >
+                <Plus className="h-4 w-4" />
+                Add column
+              </button>
+            )}
+          </div>
+        </div>
+
+        <DragOverlay>
+          {activeDrag?.type === 'card' && (
+            <KanbanCard note={activeDrag.note} isOverlay />
+          )}
+          {activeDrag?.type === 'column' && (
+            <KanbanColumn
+              column={activeDrag.column}
+              notes={getCardsForColumn(displayNotes, activeDrag.column.id)}
+              isOverlay
+              canAddCard={false}
+            />
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      {floatingCard && floatingNote && !floatingCard.window.closed && (
+        <FloatingCardPortal
+          pipWindow={floatingCard.window}
+          note={floatingNote}
+          onClose={closeFloatingCard}
+        />
+      )}
+    </>
   );
 }
