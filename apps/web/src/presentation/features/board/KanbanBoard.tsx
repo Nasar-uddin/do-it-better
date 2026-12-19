@@ -31,6 +31,7 @@ import { FloatingCardPortal } from './FloatingCardPortal.tsx';
 import { openFloatingCardWindow } from './floatingWindow.ts';
 import { KanbanCard } from './KanbanCard.tsx';
 import {
+  applyCardMoveUpdates,
   computeCardMoveUpdates,
   getCardsForColumn,
   getNextAppendOrder,
@@ -59,6 +60,7 @@ export function KanbanBoard({
   const [activeDrag, setActiveDrag] = useState<ActiveDragItem>(null);
   const [dragNotes, setDragNotes] = useState<NoteCard[] | null>(null);
   const [dragColumns, setDragColumns] = useState<Column[] | null>(null);
+  const dragTokenRef = useRef(0);
 
   const [isAddingColumn, setIsAddingColumn] = useState(false);
   const [newColumnTitle, setNewColumnTitle] = useState('');
@@ -138,11 +140,12 @@ export function KanbanBoard({
     if (!data) {
       return;
     }
+    dragTokenRef.current += 1;
     setActiveDrag(data);
     if (data.type === 'card') {
-      setDragNotes(notes);
+      setDragNotes((current) => current ?? notes);
     } else if (data.type === 'column') {
-      setDragColumns(sortColumns(board.columns));
+      setDragColumns((current) => current ?? sortColumns(board.columns));
     }
   };
 
@@ -200,12 +203,13 @@ export function KanbanBoard({
     const { active, over } = event;
     const currentDrag = activeDrag;
     const previewNotes = dragNotes;
+    const previewColumns = dragColumns;
 
     setActiveDrag(null);
-    setDragNotes(null);
-    setDragColumns(null);
 
     if (!over || !currentDrag) {
+      setDragNotes(null);
+      setDragColumns(null);
       return;
     }
 
@@ -213,28 +217,48 @@ export function KanbanBoard({
     const overId = String(over.id);
 
     if (currentDrag.type === 'column') {
+      setDragNotes(null);
       if (activeId === overId) {
+        setDragColumns(null);
         return;
       }
-      const currentColumns = sortColumns(board.columns);
+      const currentColumns = previewColumns ?? sortColumns(board.columns);
       const oldIndex = currentColumns.findIndex((c) => c.id === activeId);
       const newIndex = currentColumns.findIndex((c) => c.id === overId);
       if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
+        setDragColumns(null);
         return;
       }
-      const reordered = arrayMove(currentColumns, oldIndex, newIndex);
-      reorderColumnsMutation.mutate({
-        workspaceId: board.workspaceId,
-        boardId: board.id,
-        orderedColumnIds: reordered.map((c) => c.id),
-      });
+      const reordered = arrayMove(currentColumns, oldIndex, newIndex).map(
+        (col, index) => ({ ...col, order: index }),
+      );
+      const token = ++dragTokenRef.current;
+      // Keep the reordered preview until the mutation settles so DragOverlay
+      // animates to the new slot instead of snapping back during async onMutate.
+      setDragColumns(reordered);
+      reorderColumnsMutation.mutate(
+        {
+          workspaceId: board.workspaceId,
+          boardId: board.id,
+          orderedColumnIds: reordered.map((c) => c.id),
+        },
+        {
+          onSettled: () => {
+            if (dragTokenRef.current === token) {
+              setDragColumns(null);
+            }
+          },
+        },
+      );
       return;
     }
 
     if (currentDrag.type === 'card') {
+      setDragColumns(null);
       const workingNotes = previewNotes ?? notes;
       const targetColumnId = findColumnId(overId, workingNotes);
       if (!targetColumnId) {
+        setDragNotes(null);
         return;
       }
 
@@ -270,11 +294,31 @@ export function KanbanBoard({
       );
 
       if (updates.length > 0) {
-        moveCardsMutation.mutate({
-          boardId: board.id,
-          updates,
-          columns: board.columns,
-        });
+        const defaultHandoffByColumn = new Map(
+          board.columns.map((c) => [c.id, c.defaultHandoffState]),
+        );
+        const token = ++dragTokenRef.current;
+        // Keep the moved card preview until the mutation settles so DragOverlay
+        // animates straight into the target column instead of snapping back.
+        setDragNotes(
+          applyCardMoveUpdates(workingNotes, updates, defaultHandoffByColumn),
+        );
+        moveCardsMutation.mutate(
+          {
+            boardId: board.id,
+            updates,
+            columns: board.columns,
+          },
+          {
+            onSettled: () => {
+              if (dragTokenRef.current === token) {
+                setDragNotes(null);
+              }
+            },
+          },
+        );
+      } else {
+        setDragNotes(null);
       }
     }
   };
