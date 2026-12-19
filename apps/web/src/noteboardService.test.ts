@@ -7,6 +7,6 @@ describe('NoteboardService (apps/web baseline)', () => {
     const service = new NoteboardService(new InMemoryStorageAdapter(createSeedDataset()));
     const boards = await service.listBoards();
     expect(boards).toHaveLength(1);
-    expect(boards[0]?.title).toBe('Human + Agent Noteboard');
+    expect(boards[0]?.title).toBe('Project Board');
   });
 });

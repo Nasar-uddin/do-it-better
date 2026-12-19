@@ -46,19 +46,15 @@ Each registered AI agent must store:
 
 ## 3. Functional Requirements (React + TypeScript Frontend)
 
+> **UI/UX Design Principle (Calm, Human-First Workspace)**: The main interface must look and feel like a clean **Trello / Notion** workspace. Do **not** surface overt "Human + Agent", "AI-controlled", or "Assigned to Agents" copy in the default board UI, sidebar filters, or starter content. Attribution (who created or owns a card) should be shown only as a **short label with a small subtle badge**. Full actor metadata (`human` | `agent`, model name, permissions) remains structured underneath in the domain model, MCP/API layer, and optional settings/audit screens.
+
 ### 3.1 Workspace & Navigation
 
-* **Sidebar**: Lists workspaces, optional project folders, boards, and quick filters (`Assigned to Me`, `Awaiting Human Review`, `Assigned to Agents`, `Recent Agent Activity`).
+* **Sidebar**: Collapsible sidebar listing workspaces, optional project folders, boards, and concise quick filters (`All Cards`, `In Review`, `Assigned`).
 
-* **Command Palette (`Cmd/Ctrl + K`)**: Instant search across boards, notes, tags, authors (human or agent), and quick actions (create note, switch view, trigger handoff).
+* **Command Palette (`Cmd/Ctrl + K`)**: Instant search across boards, notes, tags, collaborators, and quick actions (create note, switch view).
 
-* **Agent Handoff Inbox**: Dedicated view aggregating:
-
-  * Notes written by agents flagged **For Human Review**.
-
-  * Pending agent edit/move proposals awaiting approval.
-
-  * Cards where an agent reported a `Blocked` or `Needs Clarification` status.
+* **Review Inbox**: Dedicated view aggregating cards flagged for review, pending change proposals awaiting approval, and blocked cards.
 
 ### 3.2 Multi-View Board System
 
@@ -66,13 +62,13 @@ Each board must support switching between views over the same underlying data:
 
 1. **Kanban View (Trello-style)**
 
-   * Horizontal scrollable columns with customizable titles, colors, and optional WIP (Work-in-Progress) limits.
+   * Subtle tinted board canvas with horizontal scrollable list columns (customizable titles, colors, and optional WIP limits).
 
    * Smooth drag-and-drop for cards across/within columns and reordering columns (using `@dnd-kit`).
 
-   * Card previews showing title, author badge (Human vs. Agent icon + model label), assignee avatar, handoff status badge, tags, and comment/checklist counts.
+   * Compact Trello-style card previews showing colored label chips/tags, title, short status pill when relevant, and a quiet footer with a **short name/initials label + small badge** indicating who created or owns the card, plus comment/checklist counts.
 
-   * Optional swimlanes grouped by **Assignee Type** (`Human`, `AI Agent`, `Unassigned`) or **Priority**.
+   * Optional swimlanes grouped by **Assignee** or **Priority**.
 
 2. **Table / Database View (Notion-style)**
 

@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useMemo, useState, type ReactNode } from 'react';
 import { NoteboardService } from '../../application/index.ts';
 import {
   IndexedDbAdapter,
@@ -9,6 +10,7 @@ import { AppServicesContext, type AppServices } from './appServices.ts';
 export interface AppServicesProviderProps {
   children: ReactNode;
   service?: NoteboardService;
+  queryClient?: QueryClient;
 }
 
 /**
@@ -19,7 +21,20 @@ export interface AppServicesProviderProps {
 export function AppServicesProvider({
   children,
   service,
+  queryClient: externalQueryClient,
 }: AppServicesProviderProps) {
+  const [defaultQueryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
+
   const value = useMemo<AppServices>(() => {
     if (service) {
       return { noteboard: service };
@@ -29,8 +44,10 @@ export function AppServicesProvider({
   }, [service]);
 
   return (
-    <AppServicesContext.Provider value={value}>
-      {children}
-    </AppServicesContext.Provider>
+    <QueryClientProvider client={externalQueryClient ?? defaultQueryClient}>
+      <AppServicesContext.Provider value={value}>
+        {children}
+      </AppServicesContext.Provider>
+    </QueryClientProvider>
   );
 }

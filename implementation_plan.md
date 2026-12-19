@@ -40,13 +40,13 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Build `NoteboardService` backed strictly by `StorageAdapter` (never direct IndexedDB or DB calls) so it is reused identically by the browser PWA, cloud adapters, `apps/mcp-cli`, and optional `apps/server`. Enforce `expectedVersion` on note updates (returning a typed conflict snapshot on stale writes) and emit internal domain events on every mutation.
   - **Done when**: Unit tests verify CRUD, column reordering, and version-conflict handling through `NoteboardService`.
 
-- [ ] **P1.5 — Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`)**
-  - **Scope**: Configure Vite + React 19 + TypeScript + Tailwind CSS + shadcn/ui + Lucide icons. Set up TanStack Query for server state, Zustand for UI state, and a collapsible sidebar listing workspaces, boards, and basic filters (`Awaiting Human Review`, `Assigned to Agents`).
-  - **Done when**: App boots locally, loads seeded workspaces/boards from `apps/server`, and supports light/dark theming.
+- [x] **P1.5 — Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`)**
+  - **Scope**: Configure Vite + React 19 + TypeScript + Tailwind CSS + shadcn/ui + Lucide icons. Set up TanStack Query (backed by `NoteboardService` / `IndexedDbAdapter`), Zustand for UI state, a collapsible sidebar listing workspaces, boards, and concise neutral filters (`All Cards`, `In Review`, `Assigned`), and a Trello-style board canvas with quiet short-label + small-badge attribution (no overt "Human + Agent" or "AI" copy in the default UI).
+  - **Done when**: App boots locally from seeded IndexedDB data, looks like a clean Trello/Notion workspace, and supports light/dark theming.
 
 - [ ] **P1.6 — Build Kanban Board View with Drag-and-Drop**
-  - **Scope**: Implement horizontal scrollable columns and draggable cards/columns using `@dnd-kit/core` and `@dnd-kit/sortable`. Render Human vs. Agent author badges (icon + label + optional model name), `audience` (`For Human` / `For Agent` / `Shared`), `handoffState` pill, tags, and quick card creation.
-  - **Done when**: Cards drag smoothly within/across columns, persist order via API with optimistic UI updates, and display clear Human vs. Agent attribution.
+  - **Scope**: Implement horizontal scrollable Trello-style columns and draggable cards/columns using `@dnd-kit/core` and `@dnd-kit/sortable`. Keep card faces clean with colored label chips, title, subtle status pill when relevant, quick inline card creation (`+ Add a card`), and a compact footer with a **short label + small badge** showing who created/owns the card (no overt AI/agent branding in default UI).
+  - **Done when**: Cards drag smoothly within/across columns, persist order via `NoteboardService` with optimistic UI updates, and feel like Trello.
 
 - [ ] **P1.7 — Build Rich Markdown Note Editor Modal & Full-Page View**
   - **Scope**: Integrate TipTap (or BlockNote) with lossless Markdown serialization, syntax-highlighted code blocks, checklists, callouts, and `[[Note]]` backlink parsing. Add a right-hand metadata panel (column, assignee, audience, handoff state, priority, tags) and sanitize rendered Markdown/HTML against XSS.

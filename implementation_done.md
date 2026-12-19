@@ -47,13 +47,27 @@ Moved the canonical `NoteboardService` into `@noteboard/storage` so it is reused
 - **Web app wiring**: Re-exported `NoteboardService` and `AppendAgentBlockInput` from `@noteboard/storage` in `apps/web/src/application/services/noteboardService.ts`.
 - **Unit tests**: Added `packages/storage/src/noteboardService.test.ts` (7 tests covering CRUD, column reordering, optimistic locking, `appendAgentBlock`, revisions, comments, and subscriptions).
 
+### P1.5 — Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`)
+Configured a clean **Trello / Notion-style** UI shell in `apps/web` backed by `NoteboardService` / `IndexedDbAdapter` with calm, human-first copy (no overt "Human + Agent" or "AI" branding on the default board surface):
+
+- **Styling & UI primitives**: Configured Tailwind CSS v4 (`@tailwindcss/vite`), shadcn-style `components.json`, light/dark CSS tokens (including `--board` and `--list` Trello canvas tokens) in `apps/web/src/index.css`, `cn()` utility (`presentation/lib/utils.ts`), and minimal UI primitives (`Button`, `Badge`, `Separator`) with `lucide-react` icons.
+- **State management**:
+  - **Zustand UI store** (`presentation/stores/uiStore.ts`) for `theme`, `sidebarCollapsed`, `activeWorkspaceId`, `activeBoardId`, and `activeFilter` (`all` | `in_review` | `assigned`), plus `useThemeSync` hook syncing `.dark` class and `localStorage`.
+  - **TanStack Query** (`QueryClientProvider` in `AppServicesProvider` and hooks in `presentation/hooks/useNoteboardQueries.ts`: `useWorkspacesQuery`, `useBoardsQuery`, `useNotesQuery`).
+- **App Shell & Sample Data**:
+  - Collapsible `AppSidebar` (workspaces, boards, neutral views: `All Cards`, `In Review`, `Assigned` with counts).
+  - Trello-style `AppShell` board canvas with rounded list columns, colored label chips, compact card layout, subtle `ActorChip` (initials badge + short name), and `+ Add a card` footer slot (wired in P1.6).
+  - Updated `sampleData.ts` to natural workspace/board/column/card copy (`Personal` → `Project Board` with 4 starter cards across `Backlog`, `To Do`, `In Review`, `Done`).
+- **Docs updated**: Added the calm/human-first UI/UX principle to `Requirements.md` and updated P1.5 / P1.6 in `implementation_plan.md`.
+- **Tests**: Added `apps/web/src/presentation/stores/uiStore.test.ts` (4 tests covering theme toggle, sidebar collapse, workspace switching, and filter updates).
+
 ## Verification
-- Build (all 5 workspaces in dependency order): passed (`@noteboard/shared`, `@noteboard/storage`, `@noteboard/server`, `@noteboard/mcp-cli`, `@noteboard/web`).
-- `npm run typecheck --workspaces --if-present` — 5/5 packages passed.
-- `npm run test --workspaces --if-present` — 5/5 packages passed (40 tests total, including 26 in `@noteboard/storage`).
+- `npm run build --workspace=@noteboard/web` — passed (`dist/assets/index-BeTJ_r5K.css 20.72 kB`, `dist/assets/index-GE4oWUV5.js 326.07 kB`).
+- `npm run typecheck --workspace=@noteboard/web` — passed.
+- `npm run test --workspace=@noteboard/web` — passed (2 test files, 5 tests).
 - `npm run lint` (`eslint .`) — passed with 0 errors and 0 warnings.
 
-*(Note: `turbo run` hit a sandbox read error on `%APPDATA%\turborepo\config.json` after the server restart, so workspace verification was run directly via `npm run ... --workspace`.)*
+*(Previous full workspace verification after P1.4: 5/5 packages built, typechecked, and passed 40 tests.)*
 
 ## Next Steps
-- **P1.5**: Scaffold React + Tailwind + shadcn/ui App Shell (`apps/web`).
+- **P1.6**: Build Kanban Board View with Drag-and-Drop (`@dnd-kit/core`, `@dnd-kit/sortable`).
