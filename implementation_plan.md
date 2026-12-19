@@ -44,7 +44,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Configure Vite + React 19 + TypeScript + Tailwind CSS + shadcn/ui + Lucide icons. Set up TanStack Query (backed by `NoteboardService` / `IndexedDbAdapter`), Zustand for UI state, a collapsible sidebar listing workspaces, boards, and concise neutral filters (`All Cards`, `In Review`, `Assigned`), and a Trello-style board canvas with quiet short-label + small-badge attribution (no overt "Human + Agent" or "AI" copy in the default UI).
   - **Done when**: App boots locally from seeded IndexedDB data, looks like a clean Trello/Notion workspace, and supports light/dark theming.
 
-- [ ] **P1.6 — Build Kanban Board View with Drag-and-Drop**
+- [x] **P1.6 — Build Kanban Board View with Drag-and-Drop**
   - **Scope**: Implement horizontal scrollable Trello-style columns and draggable cards/columns using `@dnd-kit/core` and `@dnd-kit/sortable`. Keep card faces clean with colored label chips, title, subtle status pill when relevant, quick inline card creation (`+ Add a card`), and a compact footer with a **short label + small badge** showing who created/owns the card (no overt AI/agent branding in default UI).
   - **Done when**: Cards drag smoothly within/across columns, persist order via `NoteboardService` with optimistic UI updates, and feel like Trello.
 
