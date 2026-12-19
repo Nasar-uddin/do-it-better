@@ -12,6 +12,7 @@ dist
 dist-ssr
 .turbo
 coverage
+chroma
 *.local
 
 # Editor directories and files
