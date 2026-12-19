@@ -31,7 +31,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Author canonical Zod schemas and inferred TypeScript types for `ActorRef` (`human` | `agent`), `Workspace`, `Board` (`kind: 'general'`), `Column`, `NoteCard` (with `version`, `audience`, `handoffState`, `priority`, `tags`), and SSE event payloads.
   - **Done when**: Unit tests validate valid/invalid payloads and both `apps/web` and `apps/server` import types directly from `@noteboard/shared`.
 
-- [ ] **P1.3 — Define `StorageAdapter` & Implement Browser IndexedDB Default (`packages/storage`)**
+- [x] **P1.3 — Define `StorageAdapter` & Implement Browser IndexedDB Default (`packages/storage`)**
   - **Scope**: Define the canonical `StorageAdapter` interface and contract test suite in `packages/storage`. Implement **`IndexedDbAdapter`** (via `idb` or Dexie with `BroadcastChannel` cross-tab live updates) as the zero-config default so the React app boots with seeded sample data and works 100% locally in the browser with no backend server.
   - **Done when**: `IndexedDbAdapter` passes the `StorageAdapter` contract tests and edits persist across browser reloads and sync live across open tabs.
 

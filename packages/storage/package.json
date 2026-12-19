@@ -15,6 +15,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@noteboard/shared": "0.1.0"
+    "@noteboard/shared": "0.1.0",
+    "idb": "^8.0.4"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9"
   }
 }

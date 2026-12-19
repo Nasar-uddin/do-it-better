@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { NoteboardService } from '../../application/index.ts';
 import {
-  InMemoryStorageAdapter,
+  IndexedDbAdapter,
   createSeedDataset,
 } from '../../infrastructure/index.ts';
 import { AppServicesContext, type AppServices } from './appServices.ts';
@@ -13,8 +13,8 @@ export interface AppServicesProviderProps {
 
 /**
  * Composition root for the React app.
- * Replace InMemoryStorageAdapter here with IndexedDbAdapter, GoogleDriveAdapter,
- * or FirebaseAdapter as each backend is implemented.
+ * Defaults to IndexedDbAdapter for zero-config local persistence with cross-tab sync.
+ * Swap with GoogleDriveAdapter, FirebaseAdapter, or another StorageAdapter as needed.
  */
 export function AppServicesProvider({
   children,
@@ -24,7 +24,7 @@ export function AppServicesProvider({
     if (service) {
       return { noteboard: service };
     }
-    const storage = new InMemoryStorageAdapter(createSeedDataset());
+    const storage = new IndexedDbAdapter({ seed: createSeedDataset() });
     return { noteboard: new NoteboardService(storage) };
   }, [service]);
 

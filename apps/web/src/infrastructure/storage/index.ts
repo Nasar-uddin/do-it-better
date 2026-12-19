@@ -1,1 +1,1 @@
-export { InMemoryStorageAdapter } from './inMemoryAdapter.ts';
+export { IndexedDbAdapter, InMemoryStorageAdapter } from '@noteboard/storage';

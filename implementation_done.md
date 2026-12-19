@@ -30,14 +30,23 @@ Authored canonical **Zod** schemas and inferred TypeScript types in `packages/sh
 - **Single source of truth**: Replaced duplicate entity files in `apps/web/src/domain/entities/` with re-exports from `@noteboard/shared`, and imported `Board` & `NoteCard` directly from `@noteboard/shared` in `apps/server/src/index.ts`.
 - **Unit tests**: Added `packages/shared/src/schemas/schemas.test.ts` (10 validation tests covering valid and invalid payloads).
 
+### P1.3 — Define `StorageAdapter` & Implement Browser IndexedDB Default (`packages/storage`)
+Moved the canonical persistence contract and errors into `@noteboard/storage` and implemented the zero-config browser backend:
+
+- **Canonical port & errors (`packages/storage/src/`)**: `storageAdapter.ts` (`StorageAdapter`, `StorageCapabilities`, input types, `SeedDataset`), `errors.ts` (`DomainError`, `NotFoundError`, `VersionConflictError`, `PermissionError`), `utils.ts` (ID generation and note query/sort helpers).
+- **Adapters**:
+  - `InMemoryStorageAdapter` (`inMemoryAdapter.ts`) for unit tests and ephemeral environments.
+  - `IndexedDbAdapter` (`indexedDbAdapter.ts`) powered by `idb` with atomic transactions (optimistic locking on `updateNote`, cascading board deletes, initial one-time seeding) and `BroadcastChannel` cross-tab live event sync.
+- **Contract tests**: Reusable `runStorageAdapterContractTests` (`src/testing/storageAdapterContract.ts`) run against both `InMemoryStorageAdapter` and `IndexedDbAdapter` (via `fake-indexeddb/auto`), plus IndexedDB persistence-across-reopen and cross-tab `BroadcastChannel` tests.
+- **Web app wiring**: Added `@noteboard/storage` dependency to `apps/web`, re-exported errors/ports/adapters from `@noteboard/storage`, and switched `AppServicesProvider` default to `new IndexedDbAdapter({ seed: createSeedDataset() })`.
+
 ## Verification
 - Build (all 5 workspaces in dependency order): passed (`@noteboard/shared`, `@noteboard/storage`, `@noteboard/server`, `@noteboard/mcp-cli`, `@noteboard/web`).
 - `npm run typecheck --workspaces --if-present` — 5/5 packages passed.
-- `npm run test --workspaces --if-present` — 5/5 packages passed (15 tests total, including 11 in `@noteboard/shared`).
+- `npm run test --workspaces --if-present` — 5/5 packages passed (33 tests total, including 19 in `@noteboard/storage`).
 - `npm run lint` (`eslint .`) — passed with 0 errors and 0 warnings.
 
 *(Note: `turbo run` hit a sandbox read error on `%APPDATA%\turborepo\config.json` after the server restart, so workspace verification was run directly via `npm run ... --workspace`.)*
 
 ## Next Steps
-- **P1.3**: Define `StorageAdapter` contract tests and implement `IndexedDbAdapter` (with `BroadcastChannel` cross-tab sync) in `packages/storage`.
 - **P1.4**: Move/share `NoteboardService` backed strictly by `@noteboard/storage`.
