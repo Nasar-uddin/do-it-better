@@ -52,7 +52,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Allow inline renaming of all board names and column titles, add **`+ Add column`** button on the board canvas, persist optional `color` on both `Column` and `NoteCard` schemas/storage, show a subtle **color picker icon on hover** for every column and card (with reset to default), and add a **Float card** action on items that opens a Picture-in-Picture window outside the browser (`documentPictureInPicture` with popup fallback) with live title and note body editing.
   - **Done when**: Board names, column names, new columns, and column/item colors persist in IndexedDB across reloads, hover color icons work cleanly, and floated cards stay editable outside the main window.
 
-- [ ] **P1.7 — Build Rich Markdown Note Editor Modal & Full-Page View**
+- [x] **P1.7 — Build Rich Markdown Note Editor Modal & Full-Page View**
   - **Scope**: Integrate TipTap (or BlockNote) with lossless Markdown serialization, syntax-highlighted code blocks, checklists, callouts, and `[[Note]]` backlink parsing. Add a right-hand metadata panel (column, assignee, audience, handoff state, priority, tags) and sanitize rendered Markdown/HTML against XSS.
   - **Done when**: Opening any card edits Markdown cleanly, round-trips without corrupting formatting, saves with `expectedVersion`, and shows a clean conflict banner if modified externally.
 

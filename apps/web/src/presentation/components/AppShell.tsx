@@ -2,6 +2,8 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCard } from '../../domain/index.ts';
 import { KanbanBoard } from '../features/board/index.ts';
+import { NoteEditorModal } from '../features/note-editor/index.ts';
+import { sortColumns } from '../features/board/kanbanHelpers.ts';
 import { useSaveBoardMutation } from '../hooks/useNoteboardMutations.ts';
 import {
   useBoardsQuery,
@@ -66,6 +68,7 @@ export function AppShell() {
   const [isEditingBoardTitle, setIsEditingBoardTitle] = useState(false);
   const [boardTitleDraft, setBoardTitleDraft] = useState('');
   const boardTitleInputRef = useRef<HTMLInputElement | null>(null);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isEditingBoardTitle) {
@@ -105,10 +108,25 @@ export function AppShell() {
     };
   }, [activeBoard, notesQuery.data]);
 
-  const visibleNotes = useMemo(() => {
-    const boardNotes = activeBoard ? (notesQuery.data ?? []) : [];
-    return filterNotes(boardNotes, activeFilter);
-  }, [activeBoard, notesQuery.data, activeFilter]);
+  const allBoardNotes = useMemo(
+    () => (activeBoard ? (notesQuery.data ?? []) : []),
+    [activeBoard, notesQuery.data],
+  );
+
+  const activeNote = useMemo(() => {
+    if (!activeNoteId) return null;
+    return allBoardNotes.find((note) => note.id === activeNoteId) ?? null;
+  }, [activeNoteId, allBoardNotes]);
+
+  const sortedBoardColumns = useMemo(
+    () => (activeBoard ? sortColumns(activeBoard.columns) : []),
+    [activeBoard],
+  );
+
+  const visibleNotes = useMemo(
+    () => filterNotes(allBoardNotes, activeFilter),
+    [allBoardNotes, activeFilter],
+  );
 
   const isLoading =
     workspacesQuery.isLoading || boardsQuery.isLoading || notesQuery.isLoading;
@@ -227,11 +245,23 @@ export function AppShell() {
             <KanbanBoard
               board={activeBoard}
               notes={visibleNotes}
-              allBoardNotes={notesQuery.data ?? []}
+              allBoardNotes={allBoardNotes}
+              onSelectCard={setActiveNoteId}
             />
           )}
         </main>
       </div>
+
+      {activeBoard && activeNote && (
+        <NoteEditorModal
+          key={activeNote.id}
+          note={activeNote}
+          columns={sortedBoardColumns}
+          boardNotes={allBoardNotes}
+          onClose={() => setActiveNoteId(null)}
+          onOpenNote={(nextNoteId) => setActiveNoteId(nextNoteId)}
+        />
+      )}
     </div>
   );
 }

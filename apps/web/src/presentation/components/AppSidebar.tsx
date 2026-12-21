@@ -43,10 +43,10 @@ const FILTER_ITEMS: {
   label: string;
   icon: typeof Inbox;
 }[] = [
-  { id: 'all', label: 'All Cards', icon: Inbox },
-  { id: 'in_review', label: 'In Review', icon: Clock },
-  { id: 'assigned', label: 'Assigned', icon: UserCheck },
-];
+    { id: 'all', label: 'All Cards', icon: Inbox },
+    { id: 'in_review', label: 'In Review', icon: Clock },
+    { id: 'assigned', label: 'Assigned', icon: UserCheck },
+  ];
 
 export function AppSidebar({
   workspaces,
@@ -146,7 +146,7 @@ export function AppSidebar({
                     className={cn(
                       'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                       isActive &&
-                        'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                      'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
                       collapsed && 'justify-center px-0',
                     )}
                   >
@@ -200,7 +200,7 @@ export function AppSidebar({
                       className={cn(
                         'flex items-center rounded-md transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                         isActive &&
-                          'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                        'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
                       )}
                     >
                       <button
@@ -269,7 +269,7 @@ export function AppSidebar({
                     className={cn(
                       'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                       isActive &&
-                        'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                      'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
                       collapsed && 'justify-center px-0',
                     )}
                   >

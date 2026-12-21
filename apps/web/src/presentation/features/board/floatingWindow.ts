@@ -42,7 +42,7 @@ function copyStylesToWindow(targetWindow: Window) {
 export async function openFloatingCardWindow(
   title: string,
 ): Promise<Window | null> {
-  const options = { width: 360, height: 340 };
+  const options = { width: 420, height: 460 };
 
   if (window.documentPictureInPicture) {
     try {
