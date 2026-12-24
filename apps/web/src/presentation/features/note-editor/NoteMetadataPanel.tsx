@@ -4,11 +4,15 @@ import type {
   ActorRef,
   Audience,
   Column,
+  CustomFieldDefinition,
+  CustomFieldsMap,
+  CustomFieldValue,
   HandoffState,
   NoteCard,
   Priority,
 } from '../../../domain/index.ts';
 import { cn } from '../../lib/utils.ts';
+import { CustomFieldsSection } from './CustomFieldsSection.tsx';
 
 const AUDIENCE_OPTIONS: { value: Audience; label: string }[] = [
   { value: 'shared', label: 'Shared' },
@@ -42,6 +46,8 @@ export interface NoteMetadataPanelProps {
   handoffState: HandoffState;
   priority: Priority;
   tags: string[];
+  customFieldDefinitions: CustomFieldDefinition[];
+  customFieldValues: CustomFieldsMap;
   backlinks: string[];
   boardNotes: NoteCard[];
   onChangeColumn: (columnId: string) => void;
@@ -50,6 +56,8 @@ export interface NoteMetadataPanelProps {
   onChangeHandoffState: (state: HandoffState) => void;
   onChangePriority: (priority: Priority) => void;
   onChangeTags: (tags: string[]) => void;
+  onChangeCustomFieldValue: (fieldId: string, value: CustomFieldValue) => void;
+  onDeleteCustomFieldDefinition: (fieldId: string) => void;
   onOpenLinkedNote: (titleOrId: string) => void;
 }
 
@@ -69,6 +77,8 @@ export function NoteMetadataPanel({
   handoffState,
   priority,
   tags,
+  customFieldDefinitions,
+  customFieldValues,
   backlinks,
   boardNotes,
   onChangeColumn,
@@ -77,6 +87,8 @@ export function NoteMetadataPanel({
   onChangeHandoffState,
   onChangePriority,
   onChangeTags,
+  onChangeCustomFieldValue,
+  onDeleteCustomFieldDefinition,
   onOpenLinkedNote,
 }: NoteMetadataPanelProps) {
   const [newTag, setNewTag] = useState('');
@@ -244,6 +256,13 @@ export function NoteMetadataPanel({
           </button>
         </form>
       </div>
+
+      <CustomFieldsSection
+        definitions={customFieldDefinitions}
+        values={customFieldValues}
+        onChangeValue={onChangeCustomFieldValue}
+        onDeleteDefinition={onDeleteCustomFieldDefinition}
+      />
 
       {backlinks.length > 0 && (
         <div>

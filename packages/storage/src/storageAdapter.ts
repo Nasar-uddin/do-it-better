@@ -8,6 +8,7 @@ import type {
   CardCodeContext,
   Column,
   Comment,
+  CustomFieldsMap,
   DomainEvent,
   HandoffState,
   NoteCard,
@@ -50,6 +51,7 @@ export interface CreateNoteInput {
   priority?: Priority;
   color?: string;
   tags?: string[];
+  customFields?: CustomFieldsMap;
   codeContext?: CardCodeContext;
   channel?: AuditChannel;
 }
@@ -66,6 +68,7 @@ export interface UpdateNoteInput {
   priority?: Priority;
   color?: string | null;
   tags?: string[];
+  customFields?: CustomFieldsMap;
   codeContext?: CardCodeContext;
   summary?: string;
   channel?: AuditChannel;

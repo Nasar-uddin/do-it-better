@@ -142,6 +142,7 @@ export class InMemoryStorageAdapter implements StorageAdapter {
       priority: input.priority ?? 'medium',
       color: input.color,
       tags: input.tags ?? [],
+      customFields: input.customFields,
       linkedNoteIds: [],
       codeContext: input.codeContext,
       createdAt: now,
@@ -195,6 +196,10 @@ export class InMemoryStorageAdapter implements StorageAdapter {
             ? input.color
             : existing.color,
       tags: input.tags ?? existing.tags,
+      customFields:
+        input.customFields !== undefined
+          ? input.customFields
+          : existing.customFields,
       codeContext: input.codeContext !== undefined ? input.codeContext : existing.codeContext,
       version: existing.version + 1,
       updatedAt: now,

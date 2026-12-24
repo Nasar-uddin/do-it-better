@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { HandoffStateSchema } from './notePrimitives.js';
+import {
+  CustomFieldDefinitionSchema,
+  HandoffStateSchema,
+} from './notePrimitives.js';
 
 export const BoardKindSchema = z.enum(['general', 'coding_project']);
 
@@ -22,6 +25,7 @@ export const BoardSchema = z.object({
   description: z.string().optional(),
   requireAgentApproval: z.boolean(),
   columns: z.array(ColumnSchema),
+  customFields: z.array(CustomFieldDefinitionSchema).optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

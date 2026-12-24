@@ -4,6 +4,7 @@ import {
   AudienceSchema,
   CardClaimSchema,
   CardCodeContextSchema,
+  CustomFieldsMapSchema,
   HandoffStateSchema,
   PrioritySchema,
 } from './notePrimitives.js';
@@ -23,6 +24,7 @@ export const NoteCardSchema = z.object({
   priority: PrioritySchema,
   color: z.string().min(1).optional(),
   tags: z.array(z.string().min(1)),
+  customFields: CustomFieldsMapSchema.optional(),
   claimedBy: CardClaimSchema.optional(),
   linkedNoteIds: z.array(z.string().min(1)),
   codeContext: CardCodeContextSchema.optional(),

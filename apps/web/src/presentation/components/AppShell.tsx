@@ -2,7 +2,10 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCard } from '../../domain/index.ts';
 import { KanbanBoard } from '../features/board/index.ts';
-import { NoteEditorModal } from '../features/note-editor/index.ts';
+import {
+  AddCustomFieldModal,
+  NoteEditorModal,
+} from '../features/note-editor/index.ts';
 import { sortColumns } from '../features/board/kanbanHelpers.ts';
 import { useSaveBoardMutation } from '../hooks/useNoteboardMutations.ts';
 import {
@@ -69,6 +72,7 @@ export function AppShell() {
   const [boardTitleDraft, setBoardTitleDraft] = useState('');
   const boardTitleInputRef = useRef<HTMLInputElement | null>(null);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [isAddCustomFieldOpen, setIsAddCustomFieldOpen] = useState(false);
 
   useEffect(() => {
     if (isEditingBoardTitle) {
@@ -147,6 +151,7 @@ export function AppShell() {
         onSelectBoard={setActiveBoardId}
         onRenameBoard={handleRenameBoard}
         onSelectFilter={setActiveFilter}
+        onOpenAddCustomField={() => setIsAddCustomFieldOpen(true)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -258,8 +263,34 @@ export function AppShell() {
           note={activeNote}
           columns={sortedBoardColumns}
           boardNotes={allBoardNotes}
+          customFieldDefinitions={activeBoard.customFields ?? []}
           onClose={() => setActiveNoteId(null)}
           onOpenNote={(nextNoteId) => setActiveNoteId(nextNoteId)}
+          onDeleteCustomFieldDefinition={(fieldId) => {
+            saveBoardMutation.mutate({
+              board: {
+                ...activeBoard,
+                customFields: (activeBoard.customFields ?? []).filter(
+                  (field) => field.id !== fieldId,
+                ),
+              },
+            });
+          }}
+        />
+      )}
+
+      {activeBoard && isAddCustomFieldOpen && (
+        <AddCustomFieldModal
+          boardTitle={activeBoard.title}
+          onAdd={(definition) => {
+            saveBoardMutation.mutate({
+              board: {
+                ...activeBoard,
+                customFields: [...(activeBoard.customFields ?? []), definition],
+              },
+            });
+          }}
+          onClose={() => setIsAddCustomFieldOpen(false)}
         />
       )}
     </div>

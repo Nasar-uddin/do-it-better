@@ -36,6 +36,35 @@ export const CardClaimSchema = z.object({
   expiresAt: z.string().datetime(),
 });
 
+export const CustomFieldTypeSchema = z.enum([
+  'text',
+  'number',
+  'date',
+  'checkbox',
+  'select',
+  'url',
+  'duration',
+]);
+
+export const CustomFieldDefinitionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  type: CustomFieldTypeSchema,
+  options: z.array(z.string().min(1)).optional(),
+});
+
+/**
+ * Duration values are stored as non-negative minutes so sorting and formatting stay exact.
+ */
+export const CustomFieldValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+export const CustomFieldsMapSchema = z.record(z.string(), CustomFieldValueSchema);
+
 export type Audience = z.infer<typeof AudienceSchema>;
 export type HandoffState = z.infer<typeof HandoffStateSchema>;
 export type Priority = z.infer<typeof PrioritySchema>;
@@ -43,3 +72,7 @@ export type RelatedFileRef = z.infer<typeof RelatedFileRefSchema>;
 export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 export type CardCodeContext = z.infer<typeof CardCodeContextSchema>;
 export type CardClaim = z.infer<typeof CardClaimSchema>;
+export type CustomFieldType = z.infer<typeof CustomFieldTypeSchema>;
+export type CustomFieldDefinition = z.infer<typeof CustomFieldDefinitionSchema>;
+export type CustomFieldValue = z.infer<typeof CustomFieldValueSchema>;
+export type CustomFieldsMap = z.infer<typeof CustomFieldsMapSchema>;

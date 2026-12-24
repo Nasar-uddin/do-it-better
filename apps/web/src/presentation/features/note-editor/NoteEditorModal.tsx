@@ -21,6 +21,9 @@ import {
   type ActorRef,
   type Audience,
   type Column,
+  type CustomFieldDefinition,
+  type CustomFieldsMap,
+  type CustomFieldValue,
   type HandoffState,
   type NoteCard,
   type Priority,
@@ -30,6 +33,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { DEFAULT_LOCAL_ACTOR } from '../../hooks/useNoteboardMutations.ts';
 import { noteboardQueryKeys } from '../../hooks/useNoteboardQueries.ts';
 import { cn } from '../../lib/utils.ts';
+import { sameCustomFields } from './customFields.ts';
 import { createNoteEditorExtensions } from './extensions.ts';
 import {
   docToMarkdown,
@@ -49,9 +53,11 @@ export interface NoteEditorModalProps {
   note: NoteCard;
   columns: Column[];
   boardNotes: NoteCard[];
+  customFieldDefinitions: CustomFieldDefinition[];
   initialViewMode?: NoteEditorViewMode;
   onClose: () => void;
   onOpenNote: (noteId: string) => void;
+  onDeleteCustomFieldDefinition: (fieldId: string) => void;
 }
 
 function sameTags(a: string[], b: string[]): boolean {
@@ -75,9 +81,11 @@ export function NoteEditorModal({
   note,
   columns,
   boardNotes,
+  customFieldDefinitions,
   initialViewMode = 'modal',
   onClose,
   onOpenNote,
+  onDeleteCustomFieldDefinition,
 }: NoteEditorModalProps) {
   const noteboard = useNoteboardService();
   const queryClient = useQueryClient();
@@ -96,6 +104,9 @@ export function NoteEditorModal({
   );
   const [priority, setPriority] = useState<Priority>(note.priority);
   const [tags, setTags] = useState<string[]>(note.tags);
+  const [customFields, setCustomFields] = useState<CustomFieldsMap>(
+    note.customFields ?? {},
+  );
 
   const [baseVersion, setBaseVersion] = useState(note.version);
   const [baseSnapshot, setBaseSnapshot] = useState<NoteCard>(note);
@@ -123,7 +134,8 @@ export function NoteEditorModal({
       audience !== baseSnapshot.audience ||
       handoffState !== baseSnapshot.handoffState ||
       priority !== baseSnapshot.priority ||
-      !sameTags(tags, baseSnapshot.tags)
+      !sameTags(tags, baseSnapshot.tags) ||
+      !sameCustomFields(customFields, baseSnapshot.customFields)
     );
   }, [
     title,
@@ -134,6 +146,7 @@ export function NoteEditorModal({
     handoffState,
     priority,
     tags,
+    customFields,
     baseSnapshot,
   ]);
 
@@ -186,6 +199,7 @@ export function NoteEditorModal({
       setHandoffState(next.handoffState);
       setPriority(next.priority);
       setTags(next.tags);
+      setCustomFields(next.customFields ?? {});
       setBaseVersion(next.version);
       setBaseSnapshot(next);
       setConflictNote(null);
@@ -258,6 +272,7 @@ export function NoteEditorModal({
           handoffState,
           priority,
           tags,
+          customFields,
           summary: 'Updated in note editor',
           channel: 'web',
         });
@@ -307,6 +322,7 @@ export function NoteEditorModal({
       handoffState,
       priority,
       tags,
+      customFields,
       columnId,
       queryClient,
     ],
@@ -522,6 +538,8 @@ export function NoteEditorModal({
               handoffState={handoffState}
               priority={priority}
               tags={tags}
+              customFieldDefinitions={customFieldDefinitions}
+              customFieldValues={customFields}
               backlinks={backlinks}
               boardNotes={boardNotes}
               onChangeColumn={setColumnId}
@@ -530,6 +548,14 @@ export function NoteEditorModal({
               onChangeHandoffState={setHandoffState}
               onChangePriority={setPriority}
               onChangeTags={setTags}
+              onChangeCustomFieldValue={(
+                fieldId: string,
+                value: CustomFieldValue,
+              ) => {
+                setCustomFields((prev) => ({ ...prev, [fieldId]: value }));
+                setSaveState((prev) => (prev === 'saved' ? 'idle' : prev));
+              }}
+              onDeleteCustomFieldDefinition={onDeleteCustomFieldDefinition}
               onOpenLinkedNote={handleOpenLinkedNote}
             />
           </div>

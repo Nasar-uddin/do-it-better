@@ -4,9 +4,11 @@ import {
   Inbox,
   KanbanSquare,
   Layers,
+  MoreVertical,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Plus,
   UserCheck,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +38,7 @@ export interface AppSidebarProps {
   onSelectBoard: (boardId: string) => void;
   onRenameBoard?: (boardId: string, title: string) => void;
   onSelectFilter: (filter: SidebarFilter) => void;
+  onOpenAddCustomField?: () => void;
 }
 
 const FILTER_ITEMS: {
@@ -61,10 +64,27 @@ export function AppSidebar({
   onSelectBoard,
   onRenameBoard,
   onSelectFilter,
+  onOpenAddCustomField,
 }: AppSidebarProps) {
   const [editingBoardId, setEditingBoardId] = useState<string | null>(null);
   const [boardDraft, setBoardDraft] = useState('');
+  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
   const boardInputRef = useRef<HTMLInputElement | null>(null);
+  const optionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!optionsMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        optionsMenuRef.current &&
+        !optionsMenuRef.current.contains(event.target as Node)
+      ) {
+        setOptionsMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => window.removeEventListener('mousedown', handlePointerDown);
+  }, [optionsMenuOpen]);
 
   useEffect(() => {
     if (editingBoardId) {
@@ -292,6 +312,58 @@ export function AppSidebar({
           </ul>
         </section>
       </nav>
+
+      {onOpenAddCustomField && (
+        <div
+          ref={optionsMenuRef}
+          className={cn(
+            'relative border-t border-sidebar-border p-2',
+            collapsed ? 'flex justify-center' : 'flex items-center justify-between',
+          )}
+        >
+          {!collapsed && (
+            <span className="px-2 text-xs font-medium text-muted-foreground">
+              Options
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setOptionsMenuOpen((open) => !open)}
+            aria-label="Sidebar options menu"
+            aria-haspopup="menu"
+            aria-expanded={optionsMenuOpen}
+            title="Options"
+            disabled={!activeBoardId}
+          >
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+
+          {optionsMenuOpen && (
+            <div
+              role="menu"
+              aria-label="Sidebar options"
+              className={cn(
+                'absolute bottom-12 z-40 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+                collapsed ? 'left-2' : 'right-2',
+              )}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOptionsMenuOpen(false);
+                  onOpenAddCustomField();
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span>Add Custom Field</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </aside>
   );
 }
