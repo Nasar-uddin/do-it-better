@@ -20,6 +20,23 @@ describe('useUiStore', () => {
     expect(useUiStore.getState().theme).toBe('light');
   });
 
+  it('switches between multiple themes and toggles based on color scheme', () => {
+    useUiStore.getState().setTheme('ocean');
+    expect(useUiStore.getState().theme).toBe('ocean');
+    useUiStore.getState().toggleTheme();
+    expect(useUiStore.getState().theme).toBe('dark');
+
+    useUiStore.getState().setTheme('dracula');
+    expect(useUiStore.getState().theme).toBe('dracula');
+    useUiStore.getState().toggleTheme();
+    expect(useUiStore.getState().theme).toBe('light');
+
+    useUiStore.getState().setTheme('nord');
+    expect(useUiStore.getState().theme).toBe('nord');
+    useUiStore.getState().setTheme('forest');
+    expect(useUiStore.getState().theme).toBe('forest');
+  });
+
   it('toggles sidebar collapsed state', () => {
     expect(useUiStore.getState().sidebarCollapsed).toBe(false);
     useUiStore.getState().toggleSidebar();

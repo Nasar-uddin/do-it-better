@@ -1,4 +1,3 @@
-import { Moon, Sun } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteCard } from '../../domain/index.ts';
 import { KanbanBoard } from '../features/board/index.ts';
@@ -16,8 +15,8 @@ import {
 import { useThemeSync } from '../hooks/useThemeSync.ts';
 import { useUiStore, type SidebarFilter } from '../stores/uiStore.ts';
 import { AppSidebar } from './AppSidebar.tsx';
+import { ThemeSelector } from './ThemeSelector.tsx';
 import { Badge } from './ui/badge.tsx';
-import { Button } from './ui/button.tsx';
 
 function filterNotes(notes: NoteCard[], filter: SidebarFilter): NoteCard[] {
   if (filter === 'in_review') {
@@ -39,7 +38,7 @@ export function AppShell() {
   useThemeSync();
 
   const theme = useUiStore((s) => s.theme);
-  const toggleTheme = useUiStore((s) => s.toggleTheme);
+  const setTheme = useUiStore((s) => s.setTheme);
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const storedWorkspaceId = useUiStore((s) => s.activeWorkspaceId);
@@ -199,27 +198,7 @@ export function AppShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={
-                theme === 'dark'
-                  ? 'Switch to light theme'
-                  : 'Switch to dark theme'
-              }
-              title={
-                theme === 'dark'
-                  ? 'Switch to light theme'
-                  : 'Switch to dark theme'
-              }
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </Button>
+            <ThemeSelector theme={theme} onSelectTheme={setTheme} />
           </div>
         </header>
 

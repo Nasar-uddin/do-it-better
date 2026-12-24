@@ -31,11 +31,18 @@ function copyStylesToWindow(targetWindow: Window) {
     }
   }
 
-  if (document.documentElement.classList.contains('dark')) {
-    targetWindow.document.documentElement.classList.add('dark');
+  const activeTheme = document.documentElement.dataset.theme;
+  if (activeTheme) {
+    targetWindow.document.documentElement.dataset.theme = activeTheme;
   } else {
-    targetWindow.document.documentElement.classList.remove('dark');
+    delete targetWindow.document.documentElement.dataset.theme;
   }
+  targetWindow.document.documentElement.classList.toggle(
+    'dark',
+    document.documentElement.classList.contains('dark'),
+  );
+  targetWindow.document.documentElement.style.colorScheme =
+    document.documentElement.style.colorScheme;
   targetWindow.document.body.style.margin = '0';
 }
 
