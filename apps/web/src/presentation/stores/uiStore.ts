@@ -1,6 +1,11 @@
 import { create } from 'zustand';
+import {
+  getThemeDefinition,
+  isThemeMode,
+  type ThemeMode,
+} from '../lib/themes.ts';
 
-export type ThemeMode = 'light' | 'dark';
+export type { ThemeMode };
 
 export type SidebarFilter = 'all' | 'in_review' | 'assigned';
 
@@ -12,7 +17,7 @@ function readInitialTheme(): ThemeMode {
   }
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') {
+    if (isThemeMode(stored)) {
       return stored;
     }
   } catch {
@@ -60,7 +65,12 @@ export const useUiStore = create<UiState>((set) => ({
   activeFilter: 'all',
   setTheme: (theme) => set({ theme }),
   toggleTheme: () =>
-    set((state) => ({ theme: state.theme === 'dark' ? 'light' : 'dark' })),
+    set((state) => ({
+      theme:
+        getThemeDefinition(state.theme).colorScheme === 'dark'
+          ? 'light'
+          : 'dark',
+    })),
   setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
   toggleSidebar: () =>
     set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),

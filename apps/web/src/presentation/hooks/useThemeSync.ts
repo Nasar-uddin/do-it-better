@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getThemeDefinition } from '../lib/themes.ts';
 import { persistTheme, useUiStore } from '../stores/uiStore.ts';
 
 export function useThemeSync(): void {
@@ -6,8 +7,10 @@ export function useThemeSync(): void {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    root.style.colorScheme = theme;
-    persistTheme(theme);
+    const definition = getThemeDefinition(theme);
+    root.dataset.theme = definition.id;
+    root.classList.toggle('dark', definition.colorScheme === 'dark');
+    root.style.colorScheme = definition.colorScheme;
+    persistTheme(definition.id);
   }, [theme]);
 }
