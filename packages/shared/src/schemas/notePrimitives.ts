@@ -46,13 +46,6 @@ export const CustomFieldTypeSchema = z.enum([
   'duration',
 ]);
 
-export const CustomFieldDefinitionSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  type: CustomFieldTypeSchema,
-  options: z.array(z.string().min(1)).optional(),
-});
-
 /**
  * Duration values are stored as non-negative minutes so sorting and formatting stay exact.
  */
@@ -62,6 +55,14 @@ export const CustomFieldValueSchema = z.union([
   z.boolean(),
   z.null(),
 ]);
+
+export const CustomFieldDefinitionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  type: CustomFieldTypeSchema,
+  options: z.array(z.string().min(1)).optional(),
+  defaultValue: CustomFieldValueSchema.optional(),
+});
 
 export const CustomFieldsMapSchema = z.record(z.string(), CustomFieldValueSchema);
 
