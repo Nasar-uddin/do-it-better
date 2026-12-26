@@ -56,10 +56,6 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Integrate TipTap (or BlockNote) with lossless Markdown serialization, syntax-highlighted code blocks, checklists, callouts, and `[[Note]]` backlink parsing. Add a right-hand metadata panel (column, assignee, audience, handoff state, priority, tags) and sanitize rendered Markdown/HTML against XSS.
   - **Done when**: Opening any card edits Markdown cleanly, round-trips without corrupting formatting, saves with `expectedVersion`, and shows a clean conflict banner if modified externally.
 
-- [ ] **P1.8 — Add Live Cross-Tab Sync & Optional Backend Event Bus**
-  - **Scope**: Wire `StorageAdapter.subscribe` events into TanStack Query cache patching so mutations update open tabs immediately via `BroadcastChannel` (and automatically via Firestore `onSnapshot` / Drive polling / SSE when those adapters are active in later phases).
-  - **Done when**: Creating, editing, or moving a card in one tab updates a second open tab within `< 300ms` without refreshing.
-
 ---
 
 ## Phase 2: PWA Conversion & Offline-First Experience (Priority 2)
@@ -223,3 +219,8 @@ This plan breaks the requirements specification into **6 sequential phases** com
 - [ ] **P6.4 — Complete E2E, Accessibility, Security & Deployment Packaging**
   - **Scope**: Add Playwright E2E suite (Kanban DnD, offline PWA sync, MCP handoff, proposal approval), verify WCAG 2.1 AA keyboard navigation & non-color actor badges, run XSS/sanitization security tests, and provide `Dockerfile` + `docker-compose.yml` for one-command self-hosting.
   - **Done when**: CI pipeline passes unit, MCP contract, and Playwright E2E suites, and the full stack boots cleanly via `docker compose up`.
+
+## Extra:
+- [ ] **E1 Add Live Cross-Tab Sync & Optional Backend Event Bus**
+  - **Scope**: Wire `StorageAdapter.subscribe` events into TanStack Query cache patching so mutations update open tabs immediately via `BroadcastChannel` (and automatically via Firestore `onSnapshot` / Drive polling / SSE when those adapters are active in later phases).
+  - **Done when**: Creating, editing, or moving a card in one tab updates a second open tab within `< 300ms` without refreshing.
