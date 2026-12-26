@@ -13,6 +13,7 @@ dist-ssr
 .turbo
 coverage
 chroma
+graphify-out
 *.local
 
 # Editor directories and files

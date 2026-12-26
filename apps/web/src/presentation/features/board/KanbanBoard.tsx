@@ -20,6 +20,7 @@ import { Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Board, Column, NoteCard } from '../../../domain/index.ts';
 import { Button } from '../../components/ui/button.tsx';
+import { buildDefaultCustomFields } from '../note-editor/customFields.ts';
 import {
   useCreateCardMutation,
   useMoveCardsMutation,
@@ -326,12 +327,14 @@ export function KanbanBoard({
   const handleAddCard = (columnId: string, title: string) => {
     const column = board.columns.find((col) => col.id === columnId);
     const position = getNextAppendOrder(allBoardNotes, columnId);
+    const defaultCustomFields = buildDefaultCustomFields(board.customFields);
     createCardMutation.mutate({
       boardId: board.id,
       columnId,
       title,
       position,
       defaultHandoffState: column?.defaultHandoffState,
+      customFields: defaultCustomFields,
     });
   };
 

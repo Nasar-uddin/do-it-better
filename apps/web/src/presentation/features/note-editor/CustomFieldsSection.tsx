@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import type {
   CustomFieldDefinition,
@@ -81,14 +81,12 @@ export interface CustomFieldsSectionProps {
   definitions: CustomFieldDefinition[];
   values: CustomFieldsMap;
   onChangeValue: (fieldId: string, value: CustomFieldValue) => void;
-  onDeleteDefinition: (fieldId: string) => void;
 }
 
 export function CustomFieldsSection({
   definitions,
   values,
   onChangeValue,
-  onDeleteDefinition,
 }: CustomFieldsSectionProps) {
   if (definitions.length === 0) {
     return null;
@@ -103,27 +101,18 @@ export function CustomFieldsSection({
       <div className="space-y-3">
         {definitions.map((field) => {
           const inputId = `cf-${field.id}`;
-          const value = values[field.id];
+          const value = Object.prototype.hasOwnProperty.call(values, field.id)
+            ? values[field.id]
+            : field.defaultValue;
 
           return (
-            <div key={field.id} className="group">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <label
-                  htmlFor={inputId}
-                  className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
-                >
-                  {field.name}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => onDeleteDefinition(field.id)}
-                  aria-label={`Delete field ${field.name}`}
-                  title={`Remove "${field.name}" from board`}
-                  className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/15 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
+            <div key={field.id}>
+              <label
+                htmlFor={inputId}
+                className="mb-1 block truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
+              >
+                {field.name}
+              </label>
 
               {field.type === 'text' && (
                 <input
