@@ -3,6 +3,7 @@ import type {
   ActorRef,
   Board,
   Column,
+  CustomFieldsMap,
   NoteCard,
 } from '../../domain/index.ts';
 import { useNoteboardService } from '../context/appServices.ts';
@@ -138,6 +139,7 @@ export interface QuickCreateCardVariables {
   title: string;
   position: number;
   defaultHandoffState?: NoteCard['handoffState'];
+  customFields?: CustomFieldsMap;
   author?: ActorRef;
 }
 
@@ -152,6 +154,7 @@ export function useCreateCardMutation() {
       title,
       position,
       defaultHandoffState,
+      customFields,
       author = DEFAULT_LOCAL_ACTOR,
     }: QuickCreateCardVariables) => {
       const created = await noteboard.createNote({
@@ -164,6 +167,9 @@ export function useCreateCardMutation() {
         handoffState: defaultHandoffState ?? 'none',
         priority: 'medium',
         tags: [],
+        ...(customFields && Object.keys(customFields).length > 0
+          ? { customFields }
+          : {}),
         channel: 'web',
       });
       return noteboard.moveCard({

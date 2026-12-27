@@ -129,3 +129,34 @@ export function sanitizeFieldValueForDefinition(
   }
   return typeof raw === 'string' ? raw : String(raw);
 }
+
+export function buildDefaultCustomFields(
+  definitions: CustomFieldDefinition[] | undefined,
+): CustomFieldsMap {
+  const result: CustomFieldsMap = {};
+  if (!definitions) return result;
+  for (const def of definitions) {
+    if (def.defaultValue === undefined || def.defaultValue === null) continue;
+    const sanitized = sanitizeFieldValueForDefinition(def, def.defaultValue);
+    if (sanitized !== null && sanitized !== '') {
+      result[def.id] = sanitized;
+    }
+  }
+  return result;
+}
+
+export function formatDefaultValueSummary(
+  def: CustomFieldDefinition,
+): string | null {
+  const { defaultValue } = def;
+  if (defaultValue === undefined || defaultValue === null || defaultValue === '') {
+    return null;
+  }
+  if (def.type === 'checkbox') {
+    return defaultValue ? 'Yes' : 'No';
+  }
+  if (def.type === 'duration') {
+    return typeof defaultValue === 'number' ? formatDuration(defaultValue) : null;
+  }
+  return String(defaultValue);
+}

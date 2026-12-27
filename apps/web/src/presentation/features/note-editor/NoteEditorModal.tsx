@@ -57,7 +57,6 @@ export interface NoteEditorModalProps {
   initialViewMode?: NoteEditorViewMode;
   onClose: () => void;
   onOpenNote: (noteId: string) => void;
-  onDeleteCustomFieldDefinition: (fieldId: string) => void;
 }
 
 function sameTags(a: string[], b: string[]): boolean {
@@ -85,7 +84,6 @@ export function NoteEditorModal({
   initialViewMode = 'modal',
   onClose,
   onOpenNote,
-  onDeleteCustomFieldDefinition,
 }: NoteEditorModalProps) {
   const noteboard = useNoteboardService();
   const queryClient = useQueryClient();
@@ -555,7 +553,6 @@ export function NoteEditorModal({
                 setCustomFields((prev) => ({ ...prev, [fieldId]: value }));
                 setSaveState((prev) => (prev === 'saved' ? 'idle' : prev));
               }}
-              onDeleteCustomFieldDefinition={onDeleteCustomFieldDefinition}
               onOpenLinkedNote={handleOpenLinkedNote}
             />
           </div>

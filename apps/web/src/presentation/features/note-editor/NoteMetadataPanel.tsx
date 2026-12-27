@@ -57,7 +57,6 @@ export interface NoteMetadataPanelProps {
   onChangePriority: (priority: Priority) => void;
   onChangeTags: (tags: string[]) => void;
   onChangeCustomFieldValue: (fieldId: string, value: CustomFieldValue) => void;
-  onDeleteCustomFieldDefinition: (fieldId: string) => void;
   onOpenLinkedNote: (titleOrId: string) => void;
 }
 
@@ -88,7 +87,6 @@ export function NoteMetadataPanel({
   onChangePriority,
   onChangeTags,
   onChangeCustomFieldValue,
-  onDeleteCustomFieldDefinition,
   onOpenLinkedNote,
 }: NoteMetadataPanelProps) {
   const [newTag, setNewTag] = useState('');
@@ -261,7 +259,6 @@ export function NoteMetadataPanel({
         definitions={customFieldDefinitions}
         values={customFieldValues}
         onChangeValue={onChangeCustomFieldValue}
-        onDeleteDefinition={onDeleteCustomFieldDefinition}
       />
 
       {backlinks.length > 0 && (

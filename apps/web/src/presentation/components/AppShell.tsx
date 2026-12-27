@@ -245,27 +245,38 @@ export function AppShell() {
           customFieldDefinitions={activeBoard.customFields ?? []}
           onClose={() => setActiveNoteId(null)}
           onOpenNote={(nextNoteId) => setActiveNoteId(nextNoteId)}
-          onDeleteCustomFieldDefinition={(fieldId) => {
-            saveBoardMutation.mutate({
-              board: {
-                ...activeBoard,
-                customFields: (activeBoard.customFields ?? []).filter(
-                  (field) => field.id !== fieldId,
-                ),
-              },
-            });
-          }}
         />
       )}
 
       {activeBoard && isAddCustomFieldOpen && (
         <AddCustomFieldModal
           boardTitle={activeBoard.title}
+          customFields={activeBoard.customFields ?? []}
           onAdd={(definition) => {
             saveBoardMutation.mutate({
               board: {
                 ...activeBoard,
                 customFields: [...(activeBoard.customFields ?? []), definition],
+              },
+            });
+          }}
+          onUpdate={(definition) => {
+            saveBoardMutation.mutate({
+              board: {
+                ...activeBoard,
+                customFields: (activeBoard.customFields ?? []).map((field) =>
+                  field.id === definition.id ? definition : field,
+                ),
+              },
+            });
+          }}
+          onDelete={(fieldId) => {
+            saveBoardMutation.mutate({
+              board: {
+                ...activeBoard,
+                customFields: (activeBoard.customFields ?? []).filter(
+                  (field) => field.id !== fieldId,
+                ),
               },
             });
           }}
