@@ -64,7 +64,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
 
 ### Atomic Steps
 
-- [ ] **P2.1 — Add Web App Manifest & PWA Icons**
+- [x] **P2.1 — Add Web App Manifest & PWA Icons**
   - **Scope**: Install and configure `vite-plugin-pwa` (Workbox). Generate `manifest.webmanifest` (`display: "standalone"`, `start_url: "/"`, `theme_color`, `background_color`), favicon, Apple touch icon, and `192x192` / `512x512` (including `maskable`) PNG icons.
   - **Done when**: Browser DevTools Application panel reports a valid installable manifest with zero icon/meta warnings.
 
