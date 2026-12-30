@@ -68,34 +68,6 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Install and configure `vite-plugin-pwa` (Workbox). Generate `manifest.webmanifest` (`display: "standalone"`, `start_url: "/"`, `theme_color`, `background_color`), favicon, Apple touch icon, and `192x192` / `512x512` (including `maskable`) PNG icons.
   - **Done when**: Browser DevTools Application panel reports a valid installable manifest with zero icon/meta warnings.
 
-- [x] **P2.2 — Configure Service Worker Caching & Update Flow**
-  - **Scope**: Configure Workbox precaching for static app-shell bundles and `NetworkFirst` (with cache fallback) for `/api/v1/boards` and `/api/v1/notes` GET requests. Exclude `/api/v1/events` (SSE) and `/mcp` from SW caching. Add a non-intrusive "New version available — Reload" toast when a new SW activates.
-  - **Done when**: Reloading the installed app with network disabled renders the full app shell and previously loaded boards cleanly.
-
-- [ ] **P2.3 — Deploy Static PWA to GitHub Pages & Firebase Hosting**
-  - **Scope**: Add base-path-safe Vite config, `.github/workflows/deploy-pages.yml` for **GitHub Pages**, and `firebase.json` + `.firebaserc` template for **Firebase Hosting**. Document one-command deploy and configure SPA fallback routing so deep links and PWA install work reliably on both hosts.
-  - **Done when**: Hosted URL serves the full React app cleanly with HTTPS, valid service worker, and zero 404s on refresh.
-
-- [ ] **P2.4 — Polish Mobile/Desktop PWA Responsive UX & In-App Install Button**
-  - **Scope**: Add `@dnd-kit` `TouchSensor` (with press delay to avoid scroll hijacking), responsive single-column swipe/snap mode on narrow viewports, slide-over sidebar drawer, safe-area CSS insets, subtle Offline/Reconnecting status banner, and a prominent in-app **Install App** button (`beforeinstallprompt` + iOS "Add to Home Screen" hint) so users can install directly from the hosted web app without cloning anything.
-  - **Done when**: Clicking **Install App** installs the PWA to desktop/mobile, and board navigation, drag-and-drop, and Markdown editing work smoothly in standalone mode.
-
-- [ ] **P2.5 — Run PWA & Installability Verification**
-  - **Scope**: Run Lighthouse PWA audit and test installation on desktop Chrome/Edge and mobile browser (HTTPS or `localhost`).
-  - **Done when**: App installs cleanly to OS desktop/home screen, launches in standalone mode, and passes offline boot verification.
-
-- [ ] **P2.6 — Implement Google Drive Cloud Storage Adapter (`packages/storage`)**
-  - **Scope**: Implement `GoogleDriveAdapter` using OAuth 2.0 least-privilege scopes (`drive.file` / `appDataFolder`). Store workspace/board/note JSON + Markdown files in a dedicated Noteboard folder, support `expectedVersion` conflict detection via Drive revision/metadata checks, and subscribe to changes via Drive Changes API / adaptive polling.
-  - **Done when**: User can sign in with Google, create/edit/move cards synced to their Drive across two browser sessions, and disconnect cleanly without leaving tokens in repo files.
-
-- [ ] **P2.7 — Implement Firebase Cloud Storage Adapter (`packages/storage`)**
-  - **Scope**: Implement `FirebaseAdapter` backed by Cloud Firestore (structured collections for workspaces, boards, columns, notes, revisions, comments, proposals), Firebase Auth, and real-time `onSnapshot` subscriptions. Ship starter `firestore.rules` enforcing per-user/workspace access control.
-  - **Done when**: Two authenticated clients see real-time edits/card moves via Firestore, and unauthorized reads/writes are blocked by security rules.
-
-- [ ] **P2.8 — Build Storage Settings UI, Provider Switching & Export/Import Migration**
-  - **Scope**: Add Settings → Storage screen letting users pick and configure **Browser/IndexedDB**, **Local JSON**, **SQLite**, **Google Drive**, or **Firebase**, test connections, inspect active adapter capabilities, and export/import portable `.noteboard-bundle.json` backups (with optional non-destructive migration when switching providers).
-  - **Done when**: A board created in IndexedDB exports and imports cleanly into SQLite, Local JSON, Google Drive, or Firebase with all metadata and Markdown intact.
-
 ---
 
 ## Phase 3: MCP Server & Agent Harness Connection (Priority 3)
@@ -219,6 +191,37 @@ This plan breaks the requirements specification into **6 sequential phases** com
 - [ ] **P6.4 — Complete E2E, Accessibility, Security & Deployment Packaging**
   - **Scope**: Add Playwright E2E suite (Kanban DnD, offline PWA sync, MCP handoff, proposal approval), verify WCAG 2.1 AA keyboard navigation & non-color actor badges, run XSS/sanitization security tests, and provide `Dockerfile` + `docker-compose.yml` for one-command self-hosting.
   - **Done when**: CI pipeline passes unit, MCP contract, and Playwright E2E suites, and the full stack boots cleanly via `docker compose up`.
+
+
+
+## Phase 8: Complete PWA Conversion & Offline-First Experience (Priority 2 continution)
+- [*] **P2.2 — Configure Service Worker Caching & Update Flow**
+  - **Scope**: Configure Workbox precaching for static app-shell bundles and `NetworkFirst` (with cache fallback) for `/api/v1/boards` and `/api/v1/notes` GET requests. Exclude `/api/v1/events` (SSE) and `/mcp` from SW caching. Add a non-intrusive "New version available — Reload" toast when a new SW activates.
+  - **Done when**: Reloading the installed app with network disabled renders the full app shell and previously loaded boards cleanly.
+
+- [ ] **P2.3 — Deploy Static PWA to GitHub Pages & Firebase Hosting**
+  - **Scope**: Add base-path-safe Vite config, `.github/workflows/deploy-pages.yml` for **GitHub Pages**, and `firebase.json` + `.firebaserc` template for **Firebase Hosting**. Document one-command deploy and configure SPA fallback routing so deep links and PWA install work reliably on both hosts.
+  - **Done when**: Hosted URL serves the full React app cleanly with HTTPS, valid service worker, and zero 404s on refresh.
+
+- [ ] **P2.4 — Polish Mobile/Desktop PWA Responsive UX & In-App Install Button**
+  - **Scope**: Add `@dnd-kit` `TouchSensor` (with press delay to avoid scroll hijacking), responsive single-column swipe/snap mode on narrow viewports, slide-over sidebar drawer, safe-area CSS insets, subtle Offline/Reconnecting status banner, and a prominent in-app **Install App** button (`beforeinstallprompt` + iOS "Add to Home Screen" hint) so users can install directly from the hosted web app without cloning anything.
+  - **Done when**: Clicking **Install App** installs the PWA to desktop/mobile, and board navigation, drag-and-drop, and Markdown editing work smoothly in standalone mode.
+
+- [ ] **P2.5 — Run PWA & Installability Verification**
+  - **Scope**: Run Lighthouse PWA audit and test installation on desktop Chrome/Edge and mobile browser (HTTPS or `localhost`).
+  - **Done when**: App installs cleanly to OS desktop/home screen, launches in standalone mode, and passes offline boot verification.
+
+- [ ] **P2.6 — Implement Google Drive Cloud Storage Adapter (`packages/storage`)**
+  - **Scope**: Implement `GoogleDriveAdapter` using OAuth 2.0 least-privilege scopes (`drive.file` / `appDataFolder`). Store workspace/board/note JSON + Markdown files in a dedicated Noteboard folder, support `expectedVersion` conflict detection via Drive revision/metadata checks, and subscribe to changes via Drive Changes API / adaptive polling.
+  - **Done when**: User can sign in with Google, create/edit/move cards synced to their Drive across two browser sessions, and disconnect cleanly without leaving tokens in repo files.
+
+- [ ] **P2.7 — Implement Firebase Cloud Storage Adapter (`packages/storage`)**
+  - **Scope**: Implement `FirebaseAdapter` backed by Cloud Firestore (structured collections for workspaces, boards, columns, notes, revisions, comments, proposals), Firebase Auth, and real-time `onSnapshot` subscriptions. Ship starter `firestore.rules` enforcing per-user/workspace access control.
+  - **Done when**: Two authenticated clients see real-time edits/card moves via Firestore, and unauthorized reads/writes are blocked by security rules.
+
+- [ ] **P2.8 — Build Storage Settings UI, Provider Switching & Export/Import Migration**
+  - **Scope**: Add Settings → Storage screen letting users pick and configure **Browser/IndexedDB**, **Local JSON**, **SQLite**, **Google Drive**, or **Firebase**, test connections, inspect active adapter capabilities, and export/import portable `.noteboard-bundle.json` backups (with optional non-destructive migration when switching providers).
+  - **Done when**: A board created in IndexedDB exports and imports cleanly into SQLite, Local JSON, Google Drive, or Firebase with all metadata and Markdown intact.
 
 ## Extra:
 - [ ] **E1 Add Live Cross-Tab Sync & Optional Backend Event Bus**
