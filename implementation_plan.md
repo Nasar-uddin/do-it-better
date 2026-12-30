@@ -77,7 +77,7 @@ This plan breaks the requirements specification into **7 sequential phases** (Ph
 
 ### Atomic Steps
 
-- [ ] **P3.1 — Implement Agent Registry, Scoped Tokens & Audit Logging**
+- [x] **P3.1 — Implement Agent Registry, Scoped Tokens & Audit Logging**
   - **Scope**: Add `agents`, `agent_tokens` (SHA-256 hashed), and `audit_logs` tables in `apps/server`. Add Bearer token auth middleware enforcing workspace/board scopes (`boards:read`, `notes:read`, `notes:write`, `notes:propose`, `cards:move`, `comments:write`), per-agent rate limits, and a global/per-agent `paused` kill-switch flag.
   - **Done when**: Unauthenticated or under-scoped requests fail with `401`/`403`, rate limits return `429`, and every mutation writes an `audit_logs` row with `actorType`, `modelName`, and `channel`.
 
