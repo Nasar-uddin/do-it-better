@@ -4,6 +4,7 @@ export {
   type AppSidebarProps,
   type FilterCounts,
 } from './components/AppSidebar.tsx';
+export { PwaUpdateToast } from './components/PwaUpdateToast.tsx';
 export { useNoteboardService, type AppServices } from './context/appServices.ts';
 export {
   AppServicesProvider,

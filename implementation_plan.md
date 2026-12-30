@@ -68,7 +68,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Scope**: Install and configure `vite-plugin-pwa` (Workbox). Generate `manifest.webmanifest` (`display: "standalone"`, `start_url: "/"`, `theme_color`, `background_color`), favicon, Apple touch icon, and `192x192` / `512x512` (including `maskable`) PNG icons.
   - **Done when**: Browser DevTools Application panel reports a valid installable manifest with zero icon/meta warnings.
 
-- [ ] **P2.2 — Configure Service Worker Caching & Update Flow**
+- [x] **P2.2 — Configure Service Worker Caching & Update Flow**
   - **Scope**: Configure Workbox precaching for static app-shell bundles and `NetworkFirst` (with cache fallback) for `/api/v1/boards` and `/api/v1/notes` GET requests. Exclude `/api/v1/events` (SSE) and `/mcp` from SW caching. Add a non-intrusive "New version available — Reload" toast when a new SW activates.
   - **Done when**: Reloading the installed app with network disabled renders the full app shell and previously loaded boards cleanly.
 

@@ -11,8 +11,45 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/mcp(?:\/|$)/],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              (url.pathname === '/api/v1/events' ||
+                url.pathname.startsWith('/api/v1/events/') ||
+                url.pathname === '/mcp' ||
+                url.pathname.startsWith('/mcp/')),
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              (url.pathname === '/api/v1/boards' ||
+                url.pathname.startsWith('/api/v1/boards/') ||
+                url.pathname === '/api/v1/notes' ||
+                url.pathname.startsWith('/api/v1/notes/')),
+            handler: 'NetworkFirst',
+            method: 'GET',
+            options: {
+              cacheName: 'noteboard-api-cache',
+              networkTimeoutSeconds: 5,
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Noteboard',
         short_name: 'Noteboard',

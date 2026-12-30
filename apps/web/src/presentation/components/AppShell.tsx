@@ -15,6 +15,7 @@ import {
 import { useThemeSync } from '../hooks/useThemeSync.ts';
 import { useUiStore, type SidebarFilter } from '../stores/uiStore.ts';
 import { AppSidebar } from './AppSidebar.tsx';
+import { PwaUpdateToast } from './PwaUpdateToast.tsx';
 import { ThemeSelector } from './ThemeSelector.tsx';
 import { Badge } from './ui/badge.tsx';
 
@@ -283,6 +284,8 @@ export function AppShell() {
           onClose={() => setIsAddCustomFieldOpen(false)}
         />
       )}
+
+      <PwaUpdateToast />
     </div>
   );
 }
