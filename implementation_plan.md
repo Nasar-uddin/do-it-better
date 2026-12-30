@@ -2,18 +2,19 @@
 
 ## Execution Priority & Phase Overview
 
-This plan breaks the requirements specification into **6 sequential phases** composed of small, atomic, independently verifiable steps. Each step is scoped so a human developer or an AI coding agent harness can execute, test, and commit it cleanly.
+This plan breaks the requirements specification into **7 sequential phases** (Phases 1–6 and Phase 8) composed of small, atomic, independently verifiable steps. Each step is scoped so a human developer or an AI coding agent harness can execute, test, and commit it cleanly.
 
-**Priority sequence**: Build the **zero-backend core noteboard** first (**Phase 1**, using IndexedDB directly in the browser so users never need to clone or run a server), ship it as an **installable hosted PWA** on **GitHub Pages / Firebase Hosting** with **Google Drive & Firebase** storage (**Phase 2**), connect AI harnesses via a **zero-clone GitHub URL MCP bridge** + optional self-hosted server (**Phase 3**), and then layer on human-in-the-loop workflows, Notion-style views, optional Coding Project Mode, and multi-agent scale (**Phases 4–6**).
+**Priority sequence**: Build the **zero-backend core noteboard** first (**Phase 1**, using IndexedDB directly in the browser so users never need to clone or run a server), add the **PWA manifest & icons baseline** (**Phase 2**, `P2.1`), connect AI harnesses via a **zero-clone GitHub URL MCP bridge** + optional self-hosted server (**Phase 3**, starting with Local JSON / SQLite / remote HTTP), layer on human-in-the-loop workflows, Notion-style views, optional Coding Project Mode, and multi-agent scale (**Phases 4–6**), and finish with **offline PWA caching, hosting deployment, and cloud storage adapters (Google Drive & Firebase)** (**Phase 8**).
 
 | Phase | Priority | Goal | Key Exit Milestone |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | **P0 (First)** | Zero-Backend Noteboard Foundation | Static React + TS Kanban board, Markdown editor, `StorageAdapter`, and **IndexedDB** default (no server required). |
-| **Phase 2** | **P0 (Second)** | Hosted PWA, Cloud Storage & Deploy | Installable PWA with **Install App** button deployed to **GitHub Pages / Firebase Hosting**, plus **Google Drive & Firebase** adapters. |
-| **Phase 3** | **P0 (Third)** | Zero-Clone MCP & GitHub Harness Installer | Agents connect via GitHub URL (`npx`) or remote MCP for Codex, Claude, VS Code, Antigravity & DeepSeek; optional `apps/server` (SQLite/JSON). |
+| **Phase 2** | **P0 (Second)** | PWA Manifest & Icons Baseline | Installable web app manifest and icons (`P2.1`). Remaining offline SW, deploy, and cloud storage tasks moved to **Phase 8**. |
+| **Phase 3** | **P0 (Third)** | Zero-Clone MCP & GitHub Harness Installer | Agents connect via GitHub URL (`npx`) or remote MCP for Codex, Claude, VS Code, Antigravity & DeepSeek; optional `apps/server` (SQLite/JSON). Cloud adapters plug in after Phase 8. |
 | **Phase 4** | **P1** | Human-in-the-Loop & Notion Depth | Table view, `Cmd+K`, Approval/Proposal diffs, version history, `@agent` mentions, presence, and webhooks. |
 | **Phase 5** | **P1** | Optional Coding Project Mode | Isolated Project Folders, pinned context docs, `codeContext` chips, project-scoped MCP, and `.noteboard/` Git sync. |
-| **Phase 6** | **P2** | Multi-Agent Scale & Hardening | Card claiming/leases, semantic search, OAuth 2.1, OpenAPI 3.1, E2E/a11y audits, and Docker deployment. |
+| **Phase 6** | **P2** | Multi-Agent Scale & Hardening | Card claiming/leases, semantic search, OAuth 2.1, OpenAPI 3.1, E2E/a11y audits (offline PWA E2E after Phase 8), and Docker deployment. |
+| **Phase 8** | **P2 (Last)** | Complete PWA, Cloud Storage & Deploy | Workbox offline caching, **GitHub Pages / Firebase Hosting** deploy, **Install App** button, **Google Drive & Firebase** adapters, and storage switching/migration. |
 
 ---
 
@@ -58,9 +59,9 @@ This plan breaks the requirements specification into **6 sequential phases** com
 
 ---
 
-## Phase 2: PWA Conversion & Offline-First Experience (Priority 2)
+## Phase 2: PWA Manifest & Icons Baseline (Priority 2)
 
-**Objective**: Turn `apps/web` into an installable, resilient Progressive Web App usable on desktop and mobile—even with intermittent connectivity.
+**Objective**: Establish the Web App Manifest and PWA icon assets in `apps/web` as the baseline for installability. Service worker caching, hosting deployment, responsive install UX, and cloud storage adapters (`P2.2`–`P2.8`) are deferred to **Phase 8**.
 
 ### Atomic Steps
 
@@ -93,7 +94,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Done when**: Calling `create_note`, `append_agent_block`, or `move_card` over MCP immediately reflects in the React PWA with the agent's badge and model label.
 
 - [ ] **P3.5 — Build Zero-Clone `stdio` MCP Bridge & Optional Local Server (`apps/mcp-cli`, `apps/server`)**
-  - **Scope**: Package `apps/mcp-cli` (`noteboard-mcp`) so any harness can run it directly **without cloning the repo** via `npx -y github:<org>/<repo>` (or npm). Connect it directly to **Google Drive**, **Firebase**, **Local JSON** (atomic temp-file-then-rename), **SQLite**, or a remote HTTP `/mcp` URL. Keep `apps/server` strictly optional for self-hosted multi-user REST/SSE/HTTP-MCP deployments.
+  - **Scope**: Package `apps/mcp-cli` (`noteboard-mcp`) so any harness can run it directly **without cloning the repo** via `npx -y github:<org>/<repo>` (or npm). Connect it directly to **Local JSON** (atomic temp-file-then-rename), **SQLite**, or a remote HTTP `/mcp` URL; wire **Google Drive** and **Firebase** backends once `P2.6`–`P2.7` land in Phase 8. Keep `apps/server` strictly optional for self-hosted multi-user REST/SSE/HTTP-MCP deployments.
   - **Done when**: `npx -y github:<org>/<repo>` starts cleanly over `stdio` without a manual `git clone` and passes MCP Inspector tool/resource calls against configured storage.
 
 - [ ] **P3.6 — Build Agent Control Panel UI (`apps/web`)**
@@ -105,7 +106,7 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Done when**: All MCP contract tests pass and the live Human ↔ Harness round-trip completes end-to-end.
 
 - [ ] **P3.8 — Build One-Prompt GitHub URL Harness Installer (`INSTALL.md`, `AGENTS.md`, `apps/mcp-cli`)**
-  - **Scope**: Author deterministic, agent-readable `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Implement `noteboard-mcp install --harness <target> [--storage <backend>] [--scope user|project] [--dry-run]` supporting **OpenAI Codex** (`codex mcp add` / `config.toml`), **Claude Code / Desktop** (`claude mcp add` / JSON), **VS Code** (`.vscode/mcp.json`), **Antigravity**, **DeepSeek** (MCP JSON / OpenAPI tool schema), and generic MCP clients (Cursor, Windsurf, Gemini CLI). Enforce backup-before-write, idempotent merging, dry-run diff output, zero secret leakage, and post-install connection verification.
+  - **Scope**: Author deterministic, agent-readable `INSTALL.md`, `AGENTS.md`, and `harness-install.json`. Implement `noteboard-mcp install --harness <target> [--storage <backend>] [--scope user|project] [--dry-run]` supporting **OpenAI Codex** (`codex mcp add` / `config.toml`), **Claude Code / Desktop** (`claude mcp add` / JSON), **VS Code** (`.vscode/mcp.json`), **Antigravity**, **DeepSeek** (MCP JSON / OpenAPI tool schema), and generic MCP clients (Cursor, Windsurf, Gemini CLI). Initially support Local JSON, SQLite, and remote HTTP `/mcp` storage flags, adding Google Drive and Firebase options after Phase 8 (`P2.6`–`P2.7`). Enforce backup-before-write, idempotent merging, dry-run diff output, zero secret leakage, and post-install connection verification.
   - **Done when**: Pasting the GitHub URL into a supported harness with *"install this"* cleanly configures the MCP server and default storage, preserves unrelated MCP servers, backs up the prior config, and passes the verification probe.
 
 ---
@@ -189,13 +190,18 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Done when**: OpenAPI spec validates cleanly, remote OAuth MCP clients authenticate, and a 250-card board renders in `< 100ms`.
 
 - [ ] **P6.4 — Complete E2E, Accessibility, Security & Deployment Packaging**
-  - **Scope**: Add Playwright E2E suite (Kanban DnD, offline PWA sync, MCP handoff, proposal approval), verify WCAG 2.1 AA keyboard navigation & non-color actor badges, run XSS/sanitization security tests, and provide `Dockerfile` + `docker-compose.yml` for one-command self-hosting.
+  - **Scope**: Add Playwright E2E suite (Kanban DnD, MCP handoff, proposal approval; add offline PWA sync coverage once Phase 8 `P2.2`–`P2.5` are complete), verify WCAG 2.1 AA keyboard navigation & non-color actor badges, run XSS/sanitization security tests, and provide `Dockerfile` + `docker-compose.yml` for one-command self-hosting.
   - **Done when**: CI pipeline passes unit, MCP contract, and Playwright E2E suites, and the full stack boots cleanly via `docker compose up`.
 
 
 
-## Phase 8: Complete PWA Conversion & Offline-First Experience (Priority 2 continution)
-- [*] **P2.2 — Configure Service Worker Caching & Update Flow**
+## Phase 8: Complete PWA Conversion, Hosting & Cloud Storage (Priority 2 Continuation)
+
+**Objective**: Complete offline-first Service Worker caching, deploy the static PWA to GitHub Pages / Firebase Hosting with an in-app **Install App** experience, add **Google Drive** and **Firebase** storage adapters, and expose storage switching and backup/migration in Settings.
+
+### Atomic Steps
+
+- [ ] **P2.2 — Configure Service Worker Caching & Update Flow**
   - **Scope**: Configure Workbox precaching for static app-shell bundles and `NetworkFirst` (with cache fallback) for `/api/v1/boards` and `/api/v1/notes` GET requests. Exclude `/api/v1/events` (SSE) and `/mcp` from SW caching. Add a non-intrusive "New version available — Reload" toast when a new SW activates.
   - **Done when**: Reloading the installed app with network disabled renders the full app shell and previously loaded boards cleanly.
 
@@ -220,10 +226,10 @@ This plan breaks the requirements specification into **6 sequential phases** com
   - **Done when**: Two authenticated clients see real-time edits/card moves via Firestore, and unauthorized reads/writes are blocked by security rules.
 
 - [ ] **P2.8 — Build Storage Settings UI, Provider Switching & Export/Import Migration**
-  - **Scope**: Add Settings → Storage screen letting users pick and configure **Browser/IndexedDB**, **Local JSON**, **SQLite**, **Google Drive**, or **Firebase**, test connections, inspect active adapter capabilities, and export/import portable `.noteboard-bundle.json` backups (with optional non-destructive migration when switching providers).
+  - **Scope**: Add Settings → Storage screen letting users pick and configure **Browser/IndexedDB**, **Local JSON**, **SQLite**, **Google Drive**, or **Firebase**, test connections, inspect active adapter capabilities, and export/import portable `.noteboard-bundle.json` backups (with optional non-destructive migration when switching providers). Once `P2.6`–`P2.7` are complete, enable Google Drive and Firebase as `--storage` options in `apps/mcp-cli` (`P3.5` / `P3.8`).
   - **Done when**: A board created in IndexedDB exports and imports cleanly into SQLite, Local JSON, Google Drive, or Firebase with all metadata and Markdown intact.
 
 ## Extra:
-- [ ] **E1 Add Live Cross-Tab Sync & Optional Backend Event Bus**
-  - **Scope**: Wire `StorageAdapter.subscribe` events into TanStack Query cache patching so mutations update open tabs immediately via `BroadcastChannel` (and automatically via Firestore `onSnapshot` / Drive polling / SSE when those adapters are active in later phases).
+- [ ] **E1 — Add Live Cross-Tab Sync & Optional Backend Event Bus**
+  - **Scope**: Wire `StorageAdapter.subscribe` events into TanStack Query cache patching so mutations update open tabs immediately via the existing `BroadcastChannel` in `IndexedDbAdapter` (`P1.3`)—and automatically via SSE (`apps/server` / Phase 3) or Firestore `onSnapshot` / Drive polling once Phase 8 adapters (`P2.6`–`P2.7`) are active.
   - **Done when**: Creating, editing, or moving a card in one tab updates a second open tab within `< 300ms` without refreshing.
